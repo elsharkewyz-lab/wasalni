@@ -328,13 +328,13 @@ function direction(){
 }
 function waLink(num){return 'https://wa.me/'+num+'?text='+encodeURIComponent('عايز باسورد تطبيق وصلني ترافيل')}
 function login(){
- $(brand('طالب')+`<h1>تسجيل الدخول</h1><div class="sub">اكتب الباسورد اللي جالك من زيزو</div>
+ $(brand('طالب')+`<h1>تسجيل الدخول</h1><div class="sub">اكتب الباسورد اللي جالك على واتساب</div>
  <div class="card"><label>الباسورد</label>
  <input id="pw" placeholder="٦ أرقام" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" spellcheck="false"
   style="text-align:center;font-weight:900;letter-spacing:6px;font-size:22px"></div>
  <button class="btn" onclick="doLogin()">دخول</button>
  <div class="card"><div class="t2">مش معاك باسورد؟</div>
- <div class="t1" style="font-size:15px;margin-top:6px">كلم زيزو على واتساب وهو يبعتلك باسورد خاص بيك</div>
+ <div class="t1" style="font-size:15px;margin-top:6px">كلمنا على واتساب وهنبعتلك باسورد خاص بيك</div>
  <div class="row" style="gap:10px;margin-top:12px">
   <a class="chip" href="${waLink(WA1)}" style="text-decoration:none;flex:1;text-align:center">واتساب ${WA1D}</a>
   <a class="chip" href="${waLink(WA2)}" style="text-decoration:none;flex:1;text-align:center">واتساب ${WA2D}</a>
@@ -346,15 +346,15 @@ function login(){
 function doLogin(){
  const v=(document.getElementById('pw')||{}).value||'';
  const i=codeIndex(v);
- if(i<0) return alert('الباسورد غلط. اتأكد من الأرقام أو كلم زيزو يبعتلك واحد.');
- if((db.usedPw||[]).indexOf(i)>=0) return alert('الباسورد ده اتستخدم قبل كده. كلم زيزو يبعتلك باسورد جديد.');
+ if(i<0) return alert('الباسورد غلط. اتأكد من الأرقام أو كلمنا على واتساب نبعتلك واحد.');
+ if((db.usedPw||[]).indexOf(i)>=0) return alert('الباسورد ده اتستخدم قبل كده. كلمنا على واتساب نبعتلك باسورد جديد.');
  db.stu=i; try{localStorage.setItem('wstu',String(i))}catch(e){}
  db.usedPw=(db.usedPw||[]).concat([i]); save();
  send({k:'p',i:i});
  if(profOk())go('direction'); else {view={name:'profile'};profile()}
 }
 function logout(){
- if(!confirm('تسجيل الخروج؟ هتحتاج باسورد جديد من زيزو عشان تدخل تاني.')) return;
+ if(!confirm('تسجيل الخروج؟ هتحتاج باسورد جديد من الإدارة عشان تدخل تاني.')) return;
  db.stu=null; try{localStorage.removeItem('wstu')}catch(e){}
  draft={}; go('home');
 }
