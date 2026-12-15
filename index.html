@@ -10,7 +10,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<title>وصلني — WASALNI TRAVEL</title>
+<meta property="og:title" content="Wasalni Travel">
+<meta property="og:site_name" content="Wasalni Travel">
+<meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
+<meta property="og:type" content="website">
+<title>Wasalni Travel</title>
 <style>
 :root{--navy:#071322;--navy2:#0A1B2E;--card:rgba(255,255,255,.06);--line:rgba(255,194,75,.28);
 --gold:#FFC24B;--orange:#FF8A3C;--muted:#9FB6CE;--green:#63D29B}
@@ -82,6 +86,12 @@ const LS='wasalni_v2';
 const PASS={admin:'Zizo2003',driver:'20082003'};
 const NT='https://ntfy.sh/wasalni-zizo-7f3k2q';
 const ONE=70, BOTH=130, RT=ONE*2-BOTH;
+const WA1='201213336125', WA2='201500866508', WA1D='01213336125', WA2D='01500866508';
+const PASSH=["23a76f89", "53e71383", "6bfc3493", "252c12ad", "57d28d79", "5f3a457c", "56258bd1", "2ee059c6", "4b731dd3", "765e8161", "5fc6edb1", "83ada9a2", "6095d7ae", "2f455cbb", "7257502c", "27e532cb", "59048574", "3d6ca4e2", "833a77d1", "6bae2656", "442a493b", "718fd67d", "62940c79", "5071ae0a", "703a1b5d", "4c04aaf2", "4f326632", "25092031", "19e2e6ea", "5b26401a", "7b187b3e", "3296703d", "7799e10f", "2aab4f8c", "712fa1fd", "5ad59888", "559dfc21", "83f5eb07", "582b5c82", "61ed91d7", "69caa6f3", "4cc96ab1", "61923188", "554ae64d", "21248cf0", "69d6c83c", "3d6a3f0c", "46712135", "69143ca1", "522b72a1", "68726d72"];
+function h32(x){let h=5381;for(let i=0;i<x.length;i++)h=((h*33)^x.charCodeAt(i))>>>0;return h.toString(16)}
+function normCode(x){return String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'')}
+function codeIndex(x){const n=normCode(x);if(n.length<4)return -1;return PASSH.indexOf(h32(n))}
+function stuOk(){return db.stu!=null&&db.stu>=0&&db.stu<PASSH.length}
 const STOPS=['بنك الإسكندرية - شارع شلتوت','جيهنا','كوبري الصحارة','أبو شلبي','الصالحية','الجامعة'];
 const SEATROWS=[[1,2],[3,4,5],[6,7,8],[9,10,11],[12,13,14]];
 let db=load(), view={name:'home'}, draft={}, SYNC=false, LASTSYNC=0;
@@ -89,7 +99,9 @@ function load(){try{const r=localStorage.getItem(LS);if(r)return JSON.parse(r)}c
  return {trips:[
   {id:'t1',dir:'out',from:'فاقوس',to:'جامعة الزقازيق',time:'٣:٠٠ عصراً',price:70,driver:'محمد السواق',plate:'هايس أبيض',phone:'',stops:STOPS.slice(),started:false},
   {id:'t2',dir:'back',from:'جامعة الزقازيق',to:'فاقوس',time:'٦:٠٠ مساءً',price:70,driver:'محمد السواق',plate:'هايس أبيض',phone:'',stops:STOPS.slice(),started:false}],
-  bookings:[], mine:localStorage.getItem('wme')||'', mineIds:JSON.parse(localStorage.getItem('wmids')||'[]')}}
+  bookings:[], cancelled:[], usedPw:[], mine:localStorage.getItem('wme')||'',
+ mineIds:JSON.parse(localStorage.getItem('wmids')||'[]'),
+ stu:(localStorage.getItem('wstu')===null?null:Number(localStorage.getItem('wstu')))}}
 function save(){try{localStorage.setItem(LS,JSON.stringify(db))}catch(e){}}
 const el=document.getElementById('app');
 const $=h=>{el.innerHTML=h;window.scrollTo(0,0)};
@@ -120,16 +132,34 @@ async function sync(force){
   const r=await fetch(NT+'/json?poll=1&since=all',{cache:'no-store'});
   const txt=await r.text();
   const evs=txt.split('\n').filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(x=>x&&x.event==='message');
-  const cancel=new Set(), map=new Map();
+  const map=new Map(), cancel=new Set(), used=new Set(), remote=new Set();
   for(const e of evs){
     let d;try{d=JSON.parse(e.message)}catch(_){continue}
     if(!d||!d.k)continue;
-    if(d.k==='b'&&d.id&&!map.has(d.id))map.set(d.id,d);
-    if(d.k==='c'&&d.id)cancel.add(d.id);
+    if(d.k==='b'&&d.id){remote.add(d.id);if(!map.has(d.id))map.set(d.id,d)}
+    else if(d.k==='c'&&d.id)cancel.add(d.id);
+    else if(d.k==='p'&&d.i!=null)used.add(+d.i);
+    else if(d.k==='s'){
+      (d.b||[]).forEach(b=>{if(b&&b.id){remote.add(b.id);if(!map.has(b.id))map.set(b.id,b)}});
+      (d.c||[]).forEach(id=>cancel.add(id));
+      (d.u||[]).forEach(i=>used.add(+i));
+    }
   }
-  db.bookings=[...map.values()].filter(b=>!cancel.has(b.id))
+  const cancelAll=new Set([...(db.cancelled||[]),...cancel]);
+  const byId=new Map();
+  for(const b of (db.bookings||[])) if(b&&b.id) byId.set(b.id,b);
+  for(const [id,b] of map) if(!byId.has(id)) byId.set(id,b);
+  const usedAll=new Set([...(db.usedPw||[]),...used]);
+  db.bookings=[...byId.values()].filter(b=>!cancelAll.has(b.id))
     .map(b=>({id:b.id,tripId:b.tripId,seat:b.seat,name:b.name,stop:b.stop,paid:b.paid}));
-  SYNC=true; LASTSYNC=Date.now(); save(); redraw();
+  db.cancelled=[...cancelAll];
+  db.usedPw=[...usedAll];
+  SYNC=true; LASTSYNC=Date.now(); save();
+  const missB=db.bookings.some(b=>!remote.has(b.id));
+  const missU=[...usedAll].some(i=>!used.has(i));
+  const missC=[...cancelAll].some(id=>!cancel.has(id));
+  if(missB||missU||missC) publish({k:'s',b:db.bookings,c:db.cancelled,u:db.usedPw});
+  redraw();
  }catch(e){SYNC=false}
 }
 function publish(obj){
@@ -143,6 +173,7 @@ function redraw(){
  else if(v==='seats')render();
  else if(v==='done'){const b=mineBooking();b?myTrip(b):student()}
  else if(v==='mytrip'){const b=mineBooking();b?myTrip(b):student()}
+ else if(v==='login')login();
  else if(v==='driver')driver();
  else if(v==='drivertrip')driverTrip(view.id);
  else if(v==='admin')admin();
@@ -167,6 +198,7 @@ function home(){
  <div class="small">الدفع كاش مع السواق</div></div>`);
 }
 function direction(){
+ if(!stuOk()){view={name:'login'};return login()}
  $(brand('طالب')+`<h1>رايح ولا جاي؟</h1><div class="sub">اختار نوع رحلتك</div>
  <div style="margin-top:20px;display:flex;flex-direction:column;gap:12px">
   <button class="card row" onclick="setDir('both')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer">
@@ -178,8 +210,42 @@ function direction(){
  </div>
  <button class="btn ghost" onclick="go('home')">رجوع</button>`);
 }
+function waLink(num){return 'https://wa.me/'+num+'?text='+encodeURIComponent('عايز باسورد تطبيق وصلني ترافيل')}
+function login(){
+ $(brand('طالب')+`<h1>تسجيل الدخول</h1><div class="sub">اكتب الباسورد اللي جالك من زيزو</div>
+ <div class="card"><label>الباسورد</label>
+ <input id="pw" placeholder="WS-XXXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"
+  style="text-align:center;font-weight:900;letter-spacing:2px;font-size:18px"></div>
+ <button class="btn" onclick="doLogin()">دخول</button>
+ <div class="card"><div class="t2">مش معاك باسورد؟</div>
+ <div class="t1" style="font-size:15px;margin-top:6px">كلم زيزو على واتساب وهو يبعتلك باسورد خاص بيك</div>
+ <div class="row" style="gap:10px;margin-top:12px">
+  <a class="chip" href="${waLink(WA1)}" style="text-decoration:none;flex:1;text-align:center">واتساب ${WA1D}</a>
+  <a class="chip" href="${waLink(WA2)}" style="text-decoration:none;flex:1;text-align:center">واتساب ${WA2D}</a>
+ </div>
+ <div class="t2" style="margin-top:10px">الباسورد بيتستخدم مرة واحدة بس. لو عملت خروج هتحتاج واحد جديد.</div></div>
+ <button class="btn ghost" onclick="go('home')">رجوع</button>
+ <div class="small">${SYNC?'متصل':'بيتم الاتصال…'}</div>`);
+}
+async function doLogin(){
+ const v=(document.getElementById('pw')||{}).value||'';
+ const i=codeIndex(v);
+ if(i<0) return alert('الباسورد غلط. اتأكد من الحروف أو كلم زيزو يبعتلك واحد.');
+ await sync(true);
+ if(db.usedPw.indexOf(i)>=0) return alert('الباسورد ده اتستخدم قبل كده. كلم زيزو يبعتلك باسورد جديد.');
+ db.stu=i; try{localStorage.setItem('wstu',String(i))}catch(e){}
+ await publish({k:'p',i:i});
+ await sync(true);
+ go('direction');
+}
+function logout(){
+ if(!confirm('تسجيل الخروج؟ هتحتاج باسورد جديد من زيزو عشان تدخل تاني.')) return;
+ db.stu=null; try{localStorage.removeItem('wstu')}catch(e){}
+ draft={}; go('home');
+}
 function setDir(d){draft.dir=d;view={name:'student'};student()}
 function student(){
+ if(!stuOk()){view={name:'login'};return login()}
  if(!draft.dir){view={name:'direction'};return direction()}
  const need=draft.dir==='both'?2:1;
  if(mineAll().length>=need){view={name:'mytrip'};return myTrip(mineBooking())}
@@ -264,7 +330,8 @@ function myTrip(b){
  ${totalCard(b)}
  ${needReturn()?`<button class="btn" onclick="go('student')">احجز رحلة الرجوع بـ ${ar(ONE-RT)} ج</button>`:''}
  <button class="btn ghost" onclick="cancelMine()">إلغاء الحجز</button>
- <button class="btn ghost" onclick="go('home')">الرئيسية</button>`);
+ <button class="btn ghost" onclick="go('home')">الرئيسية</button>
+ <button class="btn ghost" onclick="logout()" style="font-size:13px;opacity:.75">تسجيل خروج</button>`);
 }
 async function cancelMine(){
  const all=mineAll(); if(!all.length)return;
