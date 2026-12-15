@@ -87,7 +87,7 @@ const PASS={admin:'Zizo2003',driver:'20082003'};
 const NT='https://ntfy.sh/wasalni-zizo-7f3k2q';
 const ONE=70, BOTH=130, RT=ONE*2-BOTH;
 const WA1='201213336125', WA2='201500866508', WA1D='01213336125', WA2D='01500866508';
-const PASSH=["23a76f89", "53e71383", "6bfc3493", "252c12ad", "57d28d79", "5f3a457c", "56258bd1", "2ee059c6", "4b731dd3", "765e8161", "5fc6edb1", "83ada9a2", "6095d7ae", "2f455cbb", "7257502c", "27e532cb", "59048574", "3d6ca4e2", "833a77d1", "6bae2656", "442a493b", "718fd67d", "62940c79", "5071ae0a", "703a1b5d", "4c04aaf2", "4f326632", "25092031", "19e2e6ea", "5b26401a", "7b187b3e", "3296703d", "7799e10f", "2aab4f8c", "712fa1fd", "5ad59888", "559dfc21", "83f5eb07", "582b5c82", "61ed91d7", "69caa6f3", "4cc96ab1", "61923188", "554ae64d", "21248cf0", "69d6c83c", "3d6a3f0c", "46712135", "69143ca1", "522b72a1", "68726d72"];
+const PASSH=["e3608c21", "f39b5263", "e150d1a0", "d89c5184", "daa8af0b", "e5fad5e6", "d5dbeac6", "d888156f", "d667336a", "f41a9fab", "dd008740", "d8541a89", "df1ede07", "dd386988", "dcc79527", "df1dc146", "d6464b8f", "df420069", "e5c4fc2c", "dacdeb25", "d8651161", "dced45aa", "d6473168", "d65c800e", "da76be4c", "e46bff2f", "d855d344", "d5fff8e1", "f147540c", "e215baab", "e3b45128", "d8c3e26e", "d65dadad", "e5d5faa6", "dc8647a9", "dcfcb906", "f1c54406", "df1db1c0", "f1a376ee", "d823c7a1", "dd00a949", "d5ed68e2", "f3b376ed", "d8c4d9e8", "e4584985", "dabac627", "d624d3ec", "da641944", "d81f7520", "d89b45e0", "d841822e"];
 function h32(x){let h=5381;for(let i=0;i<x.length;i++)h=((h*33)^x.charCodeAt(i))>>>0;return h.toString(16)}
 function normCode(x){return String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'')}
 function codeIndex(x){const n=normCode(x);if(n.length<4)return -1;return PASSH.indexOf(h32(n))}
@@ -99,7 +99,7 @@ function load(){try{const r=localStorage.getItem(LS);if(r)return JSON.parse(r)}c
  return {trips:[
   {id:'t1',dir:'out',from:'فاقوس',to:'جامعة الزقازيق',time:'٣:٠٠ عصراً',price:70,driver:'محمد السواق',plate:'هايس أبيض',phone:'',stops:STOPS.slice(),started:false},
   {id:'t2',dir:'back',from:'جامعة الزقازيق',to:'فاقوس',time:'٦:٠٠ مساءً',price:70,driver:'محمد السواق',plate:'هايس أبيض',phone:'',stops:STOPS.slice(),started:false}],
-  bookings:[], cancelled:[], usedPw:[], mine:localStorage.getItem('wme')||'',
+  bookings:[], cancelled:[], usedPw:[], outbox:[], mine:localStorage.getItem('wme')||'',
  mineIds:JSON.parse(localStorage.getItem('wmids')||'[]'),
  stu:(localStorage.getItem('wstu')===null?null:Number(localStorage.getItem('wstu')))}}
 function save(){try{localStorage.setItem(LS,JSON.stringify(db))}catch(e){}}
@@ -129,6 +129,7 @@ function priceFor(t){const hasOpp=mineAll().some(b=>{const bt=trip(b.tripId);ret
 async function sync(force){
  if(!force && Date.now()-LASTSYNC<1500) return;
  try{
+  if(pending()) await flushOutbox();
   const r=await fetch(NT+'/json?poll=1&since=all',{cache:'no-store'});
   const txt=await r.text();
   const evs=txt.split('\n').filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(x=>x&&x.event==='message');
@@ -162,9 +163,20 @@ async function sync(force){
   redraw();
  }catch(e){SYNC=false}
 }
-function publish(obj){
- return fetch(NT,{method:'POST',body:JSON.stringify(obj)}).catch(()=>{});
+async function publish(obj){
+ try{const r=await fetch(NT,{method:'POST',body:JSON.stringify(obj)});return !!r.ok}catch(e){return false}
 }
+async function send(obj){
+ if(await publish(obj))return true;
+ db.outbox=(db.outbox||[]).concat([obj]); save(); return false;
+}
+async function flushOutbox(){
+ const q=(db.outbox||[]).slice(); if(!q.length)return;
+ const rest=[];
+ for(const ev of q){ if(!(await publish(ev))) rest.push(ev); }
+ db.outbox=rest; save();
+}
+function pending(){return (db.outbox||[]).length}
 function redraw(){
  const v=view.name;
  if(v==='home')home();
@@ -214,8 +226,8 @@ function waLink(num){return 'https://wa.me/'+num+'?text='+encodeURIComponent('ع
 function login(){
  $(brand('طالب')+`<h1>تسجيل الدخول</h1><div class="sub">اكتب الباسورد اللي جالك من زيزو</div>
  <div class="card"><label>الباسورد</label>
- <input id="pw" placeholder="WS-XXXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"
-  style="text-align:center;font-weight:900;letter-spacing:2px;font-size:18px"></div>
+ <input id="pw" placeholder="٦ أرقام" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" spellcheck="false"
+  style="text-align:center;font-weight:900;letter-spacing:6px;font-size:22px"></div>
  <button class="btn" onclick="doLogin()">دخول</button>
  <div class="card"><div class="t2">مش معاك باسورد؟</div>
  <div class="t1" style="font-size:15px;margin-top:6px">كلم زيزو على واتساب وهو يبعتلك باسورد خاص بيك</div>
@@ -227,15 +239,14 @@ function login(){
  <button class="btn ghost" onclick="go('home')">رجوع</button>
  <div class="small">${SYNC?'متصل':'بيتم الاتصال…'}</div>`);
 }
-async function doLogin(){
+function doLogin(){
  const v=(document.getElementById('pw')||{}).value||'';
  const i=codeIndex(v);
- if(i<0) return alert('الباسورد غلط. اتأكد من الحروف أو كلم زيزو يبعتلك واحد.');
- await sync(true);
- if(db.usedPw.indexOf(i)>=0) return alert('الباسورد ده اتستخدم قبل كده. كلم زيزو يبعتلك باسورد جديد.');
+ if(i<0) return alert('الباسورد غلط. اتأكد من الأرقام أو كلم زيزو يبعتلك واحد.');
+ if((db.usedPw||[]).indexOf(i)>=0) return alert('الباسورد ده اتستخدم قبل كده. كلم زيزو يبعتلك باسورد جديد.');
  db.stu=i; try{localStorage.setItem('wstu',String(i))}catch(e){}
- await publish({k:'p',i:i});
- await sync(true);
+ db.usedPw=(db.usedPw||[]).concat([i]); save();
+ send({k:'p',i:i});
  go('direction');
 }
 function logout(){
@@ -300,18 +311,16 @@ async function confirmBook(){
  if(!draft.seat)return alert('اختار كرسي');
  if(!draft.name)return alert('اكتب اسمك');
  if(!draft.stop)return alert('اختار المحطة');
- await sync(true);
  if(seatTaken(t.id,draft.seat))return alert('الكرسي ده اتحجز، اختار تاني');
  const id='b'+Date.now()+Math.random().toString(36).slice(2,6);
  const paid=priceFor(t);
  addMine(id);
  db.bookings=(db.bookings||[]).concat([{id:id,tripId:t.id,seat:draft.seat,name:draft.name,stop:draft.stop,paid:paid}]);
  save();
- await publish({k:'b',id:id,tripId:t.id,seat:draft.seat,name:draft.name,stop:draft.stop,paid:paid});
- for(let k=0;k<4&&!mineBooking();k++){await new Promise(r=>setTimeout(r,700));await sync(true);}
+ send({k:'b',id:id,tripId:t.id,seat:draft.seat,name:draft.name,stop:draft.stop,paid:paid});
  view={name:'mytrip'};
  const b=mineBooking();
- if(b)myTrip(b); else {alert('مش عارف أوصل للسيرفر، جرب تاني');go('student')}
+ if(b)myTrip(b); else {alert('حصلت مشكلة، جرب تاني');go('student')}
 }
 function myTrip(b){
  const t=trip(b.tripId)||db.trips[0];
@@ -331,17 +340,18 @@ function myTrip(b){
  <h2>هتركب مع مين؟</h2><div class="card">${lis}</div>
  ${totalCard(b)}
  ${needReturn()?`<button class="btn" onclick="go('student')">احجز رحلة الرجوع بـ ${ar(ONE-RT)} ج</button>`:''}
+ ${pending()?'<div class="small">النت مش واصل — حجزك محفوظ على تليفونك وهيتزامن لوحده أول ما النت يرجع</div>':''}
  <button class="btn ghost" onclick="cancelMine()">إلغاء الحجز</button>
  <button class="btn ghost" onclick="go('home')">الرئيسية</button>
  <button class="btn ghost" onclick="logout()" style="font-size:13px;opacity:.75">تسجيل خروج</button>`);
 }
 async function cancelMine(){
  const all=mineAll(); if(!all.length)return;
- for(const b of all) await publish({k:'c',id:b.id});
+ for(const b of all) send({k:'c',id:b.id});
  clearMine();
  await sync(true); go('direction');
 }
-function cancel(id){if(!id)return;publish({k:'c',id:id});sync(true)}
+function cancel(id){if(!id)return;send({k:'c',id:id});sync(true)}
 function askPass(role){
  const t=role==='admin'?'الأدمن':'السواق';
  $(brand('باسوورد')+`<div class="center">
@@ -442,6 +452,7 @@ window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=ask
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
 sync(true);
 setInterval(()=>{sync(false)},5000);
+window.addEventListener('online',()=>sync(true));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync(true)});
 const _q=new URLSearchParams(location.search);
 if(_q.get('v')==='seats'){draft={tripId:db.trips[0].id,seat:null,stop:null,name:''};view={name:'seats'};render();}
