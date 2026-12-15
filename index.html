@@ -304,7 +304,7 @@ function home(){
  <button class="card row" onclick="askPass('admin')" style="cursor:pointer;text-align:right;width:100%;font-family:inherit;color:#fff">
  <span style="font-size:18px;font-weight:900;color:#FFC24B">الأدمن</span><span class="chip">إدارة</span></button>
  </div>
- <div class="small">الدفع كاش مع السواق</div></div>`);
+ </div>`);
 }
 function direction(){
  if(!stuOk()){view={name:'login'};return login()}
@@ -505,7 +505,7 @@ function driverTrip(id){
  <div class="row" style="margin-top:14px;gap:10px">
   <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900;color:var(--gold)">${ar(bk.length)}</div><div class="t2">حاجز</div></div>
   <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(14-bk.length)}</div><div class="t2">فاضي</div></div>
-  <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(bk.reduce((s,b)=>s+(b.paid||t.price),0))}</div><div class="t2">ج كاش</div></div>
+  <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(bk.reduce((s,b)=>s+(b.paid||t.price),0))}</div><div class="t2">ج</div></div>
  </div>
  <h2>المحطات</h2>${stops}
  <button class="btn" onclick="toggleStart('${id}')">${t.started?'الباص متحرك — إيقاف':'بدأت الحركة'}</button>
@@ -567,7 +567,7 @@ function adminTrip(id){
  <div class="row" style="margin-top:14px;gap:10px">
   <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900;color:var(--gold)">${ar(bk.length)}</div><div class="t2">حاجز</div></div>
   <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(14-bk.length)}</div><div class="t2">فاضي</div></div>
-  <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(bk.reduce((s,b)=>s+(b.paid||t.price),0))}</div><div class="t2">ج كاش</div></div>
+  <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(bk.reduce((s,b)=>s+(b.paid||t.price),0))}</div><div class="t2">ج</div></div>
  </div>
  <h2>الحاجزين</h2><div class="card">${lis}</div>
  <button class="btn ghost" onclick="go('admin')">رجوع</button>`);
