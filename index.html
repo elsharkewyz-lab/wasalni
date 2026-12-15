@@ -166,7 +166,7 @@ function load(){try{const r=localStorage.getItem(LS);if(r)return JSON.parse(r)}c
  return {trips:[
   {id:'t1',dir:'out',from:'فاقوس',to:'جامعة الزقازيق',time:'٣:٠٠ عصراً',price:70,driver:'محمد السواق',plate:'هايس أبيض',phone:'',stops:STOPS.slice(),started:false},
   {id:'t2',dir:'back',from:'جامعة الزقازيق',to:'فاقوس',time:'٦:٠٠ مساءً',price:70,driver:'محمد السواق',plate:'هايس أبيض',phone:'',stops:STOPS.slice(),started:false}],
-  bookings:[], cancelled:[], usedPw:[], freed:[], regs:{}, photos:JSON.parse(localStorage.getItem('wph')||'{}'), thumb:localStorage.getItem('wthumb')||'', outbox:[], profile:JSON.parse(localStorage.getItem('wprof')||'null'), auth:localStorage.getItem('wauth')||'', photo:localStorage.getItem('wphoto')||'', mine:localStorage.getItem('wme')||'',
+  bookings:[], cancelled:[], usedPw:[], freed:[], regs:{}, regDel:[], photos:JSON.parse(localStorage.getItem('wph')||'{}'), thumb:localStorage.getItem('wthumb')||'', outbox:[], profile:JSON.parse(localStorage.getItem('wprof')||'null'), auth:localStorage.getItem('wauth')||'', photo:localStorage.getItem('wphoto')||'', mine:localStorage.getItem('wme')||'',
  mineIds:JSON.parse(localStorage.getItem('wmids')||'[]'),
  stu:(localStorage.getItem('wstu')===null?null:Number(localStorage.getItem('wstu')))}}
 function save(){try{localStorage.setItem(LS,JSON.stringify(db))}catch(e){}}
@@ -204,7 +204,7 @@ async function sync(force){
   const r=await fetch(NT+'/json?poll=1&since=all',{cache:'no-store'});
   const txt=await r.text();
   const evs=txt.split('\n').filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(x=>x&&x.event==='message');
-  const map=new Map(), cancel=new Set(), used=new Set(), remote=new Set(), regs=new Map(), freed=new Set();
+  const map=new Map(), cancel=new Set(), used=new Set(), remote=new Set(), regs=new Map(), freed=new Set(), del=new Set();
   for(const e of evs){
     let d;try{d=JSON.parse(e.message)}catch(_){continue}
     if(!d||!d.k)continue;
@@ -214,11 +214,13 @@ async function sync(force){
     else if(d.k==='r'&&d.i!=null){regs.set(+d.i,{name:d.name,yr:d.yr,col:d.col,t:d.t||0});
       if(d.img){db.photos=Object.assign({},db.photos);db.photos[+d.i]=d.img;try{localStorage.setItem('wph',JSON.stringify(db.photos))}catch(e){}}}
     else if(d.k==='f'&&d.i!=null)freed.add(+d.i);
+    else if(d.k==='x'&&d.i!=null){del.add(+d.i);freed.add(+d.i);}
     else if(d.k==='s'){
       (d.b||[]).forEach(b=>{if(b&&b.id){remote.add(b.id);if(!map.has(b.id))map.set(b.id,b)}});
       (d.c||[]).forEach(id=>cancel.add(id));
       (d.u||[]).forEach(i=>used.add(+i));
       (d.f||[]).forEach(i=>freed.add(+i));
+      (d.x||[]).forEach(i=>{del.add(+i);freed.add(+i)});
       (d.r||[]).forEach(o=>{if(o&&o.i!=null)regs.set(+o.i,{name:o.name,yr:o.yr,col:o.col,t:o.t||0})});
     }
   }
@@ -228,13 +230,16 @@ async function sync(force){
   for(const [id,b] of map) if(!byId.has(id)) byId.set(id,b);
   const freedAll=new Set([...(db.freed||[]),...freed]);
   const usedAll=new Set([...(db.usedPw||[]),...used]); [...freedAll].forEach(i=>usedAll.delete(i));
+  const delAll=new Set([...(db.regDel||[]),...del]);
   const regsAll=Object.assign({},db.regs||{});
   for(const [k,v] of regs) if(!regsAll[k]||(v.t||0)>=(regsAll[k].t||0)) regsAll[k]=v;
+  [...delAll].forEach(i=>{delete regsAll[i]; if(db.photos)delete db.photos[i]});
   db.bookings=[...byId.values()].filter(b=>!cancelAll.has(b.id))
     .map(b=>({id:b.id,tripId:b.tripId,seat:b.seat,name:b.name,stop:b.stop,paid:b.paid,yr:b.yr,col:b.col,ri:b.ri}));
   db.cancelled=[...cancelAll];
   db.usedPw=[...usedAll];
   db.freed=[...freedAll];
+  db.regDel=[...delAll];
   db.regs=regsAll;
   SYNC=true; LASTSYNC=Date.now(); save();
   const missB=db.bookings.some(b=>!remote.has(b.id));
@@ -242,8 +247,9 @@ async function sync(force){
   const missC=[...cancelAll].some(id=>!cancel.has(id));
   const missF=[...freedAll].some(i=>!freed.has(i));
   const missR=Object.keys(regsAll).some(k=>!regs.has(+k));
-  if(missB||missU||missC||missF||missR)
-   publish({k:'s',b:db.bookings,c:db.cancelled,u:db.usedPw,f:db.freed,r:Object.keys(regsAll).map(k=>Object.assign({i:+k},regsAll[k]))});
+  const missX=[...delAll].some(i=>!del.has(i));
+  if(missB||missU||missC||missF||missR||missX)
+   publish({k:'s',b:db.bookings,c:db.cancelled,u:db.usedPw,f:db.freed,x:db.regDel,r:Object.keys(regsAll).map(k=>Object.assign({i:+k},regsAll[k]))});
   redraw();
  }catch(e){SYNC=false}
 }
@@ -499,7 +505,7 @@ function driverTrip(id){
  const stops=t.stops.map(s=>{const p=bk.filter(b=>b.stop===s);
   return `<div class="card" style="padding:12px 14px"><div class="row"><div>
    <div class="t1" style="font-size:14px">${esc(s)}</div>
-   <div class="t2">${p.length?p.map(x=>(db.photos&&db.photos[x.ri]?'':'')+esc(x.name)+' (كرسي '+ar(x.seat)+')'+(x.yr?(' • سنة '+ar(x.yr)):'')+(x.col?(' '+esc(x.col)):'')).join(' • '):'مفيش حد'}</div></div>
+   <div class="t2" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px">${p.length?p.map(x=>`<span style="display:inline-flex;align-items:center;gap:6px">${ava(x.ri,(x.name||'•').trim()[0],22)}<span>${esc(x.name)} (كرسي ${ar(x.seat)})${x.yr?(' • سنة '+ar(x.yr)):''}${x.col?(' '+esc(x.col)):''}</span></span>`).join(''):'مفيش حد'}</div></div>
    <span class="chip">${ar(p.length)}</span></div></div>`}).join('');
  $(brand('السواق')+`<h1 style="font-size:22px">${esc(t.time)}</h1>
  <div class="row" style="margin-top:14px;gap:10px">
@@ -542,7 +548,8 @@ function adminRegs(){
  const rows=list.length?list.map(r=>`<div class="li">${ava(r.i,(r.name||'•').trim()[0],38)}
   <div style="flex:1"><div class="t1" style="font-size:14px">${esc(r.name||'بدون اسم')}</div>
   <div class="t2">${r.yr?('سنة '+ar(r.yr)):''}${r.col?(' • '+esc(r.col)):''} • كود ${ar(r.i+1)}</div></div>
-  <button class="chip grey" style="border:0;font-family:inherit" onclick="freeCode(${r.i})">تحرير</button></div>`).join(''):'<div class="t2">لسه محدش سجل</div>';
+  <button class="chip grey" style="border:0;font-family:inherit" onclick="freeCode(${r.i})">تحرير</button>
+  <button class="chip grey" style="border:0;font-family:inherit;margin-right:6px" onclick="delReg(${r.i})">حذف</button></div>`).join(''):'<div class="t2">لسه محدش سجل</div>';
  $(brand('الأدمن')+`<h1 style="font-size:22px">المسجلين</h1>
  <div class="sub">${ar(list.length)} طالب سجلوا في التطبيق</div>
  <div class="card" style="margin-top:14px">${rows}</div>
@@ -554,6 +561,15 @@ function freeCode(i){
  db.freed=(db.freed||[]).concat([i]);
  db.usedPw=(db.usedPw||[]).filter(x=>x!==i);
  save(); send({k:'f',i:i}); adminRegs();
+}
+function delReg(i){
+ if(!confirm('تحذف الطالب ده من المسجلين؟ الكود هيرجع يشتغل تاني.'))return;
+ db.regDel=(db.regDel||[]).concat([i]);
+ db.freed=(db.freed||[]).concat([i]);
+ db.usedPw=(db.usedPw||[]).filter(x=>x!==i);
+ if(db.regs){db.regs=Object.assign({},db.regs);delete db.regs[i]}
+ if(db.photos){db.photos=Object.assign({},db.photos);delete db.photos[i];try{localStorage.setItem('wph',JSON.stringify(db.photos))}catch(e){}}
+ save(); send({k:'x',i:i}); adminRegs();
 }
 function adminTrip(id){
  if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
