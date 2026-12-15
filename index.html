@@ -179,9 +179,11 @@ function ava(i,letter,sz){const im=(db.photos||{})[i];
  return im?`<img src="${im}" style="width:${s2}px;height:${s2}px;border-radius:50%;object-fit:cover;border:1.5px solid #FFC24B;flex:0 0 auto">`
   :`<div class="av" style="width:${s2}px;height:${s2}px;flex:0 0 auto">${esc(letter||'•')}</div>`}
 function dirlbl(d){return d==='out'?'رايح':(d==='back'?'جاي':'رايح جاي')}
-function brand(role){return `<div class="top"><div class="brand"><div class="logo">و</div>
+function nowStr(){try{return new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
+function brand(role){const staff=(role==='السواق'||role==='الأدمن');
+ return `<div class="top"><div class="brand"><div class="logo">و</div>
 <div><div class="bname">وصلني</div><div class="bsub">WASALNI TRAVEL</div></div></div>
-<div class="role">${role}</div></div>`}
+<div style="display:flex;align-items:center;gap:8px">${staff?`<span class="chip" style="font-size:13px">${nowStr()}</span>`:''}<div class="role">${role}</div></div></div>`}
 function trip(id){return db.trips.find(t=>t.id===id)}
 function bookingsOf(id){return db.bookings.filter(b=>b.tripId===id)}
 function seatTaken(id,seat){return db.bookings.find(b=>b.tripId===id&&b.seat===seat)}
@@ -611,6 +613,7 @@ window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render
 sync(true);
 setInterval(()=>{sync(false)},5000);
 window.addEventListener('online',()=>sync(true));
+setInterval(()=>{const v=view.name;if(v==='driver'||v==='admin'||v==='drivertrip'||v==='admintrip')redraw()},30000);
 setTimeout(reReg,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync(true)});
 const _q=new URLSearchParams(location.search);
