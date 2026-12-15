@@ -85,7 +85,7 @@ label{font-size:12px;font-weight:800;color:var(--muted)}
 const LS='wasalni_v2';
 const PASSH_A='eeb7a602', PASSH_D='f8fd360e';
 const NT='https://ntfy.sh/wasalni-zizo-h7r2m9';
-const ONE=70, BOTH=140, RT=0;
+const ONE=70, BOTH=130, RT=ONE*2-BOTH;
 const WA1='201213336125', WA2='201500866508', WA1D='01213336125', WA2D='01500866508';
 const PASSH=["e3608c21", "f39b5263", "e150d1a0", "d89c5184", "daa8af0b", "e5fad5e6", "d5dbeac6", "d888156f", "d667336a", "f41a9fab", "dd008740", "d8541a89", "df1ede07", "dd386988", "dcc79527", "df1dc146", "d6464b8f", "df420069", "e5c4fc2c", "dacdeb25", "d8651161", "dced45aa", "d6473168", "d65c800e", "da76be4c", "e46bff2f", "d855d344", "d5fff8e1", "f147540c", "e215baab", "e3b45128", "d8c3e26e", "d65dadad", "e5d5faa6", "dc8647a9", "dcfcb906", "f1c54406", "df1db1c0", "f1a376ee", "d823c7a1", "dd00a949", "d5ed68e2", "f3b376ed", "d8c4d9e8", "e4584985", "dabac627", "d624d3ec", "da641944", "d81f7520", "d89b45e0", "d841822e"];
 function h32(x){let h=5381;for(let i=0;i<x.length;i++)h=((h*33)^x.charCodeAt(i))>>>0;return h.toString(16)}
@@ -173,7 +173,8 @@ function load(){let _o=null;try{const r=localStorage.getItem(LS);if(r)_o=JSON.pa
  stu:(localStorage.getItem('wstu')===null?null:Number(localStorage.getItem('wstu')))}}
 function save(){try{localStorage.setItem(LS,JSON.stringify(db))}catch(e){}}
 const el=document.getElementById('app');
-const $=h=>{el.innerHTML=h;window.scrollTo(0,0)};
+let _rv='';
+const $=h=>{const keep=window.scrollY,same=(_rv===view.name);el.innerHTML=h;if(same){window.scrollTo(0,keep)}else{window.scrollTo(0,0);_rv=view.name}};
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function yrLbl(y){if(y===null||y===undefined||y==='')return '';const n=Number(y);if(!isNaN(n)&&n>=1&&n<=YEARS.length)return YEARS[n-1];return String(y)}
 function ar(n){try{return Number(n).toLocaleString('ar-EG')}catch(e){return String(n)}}
@@ -654,7 +655,7 @@ function admin(){
   <label style="display:block;margin-top:10px">من</label><input id="a_from" value="فاقوس">
   <label style="display:block;margin-top:10px">إلى</label><input id="a_to" value="جامعة الزقازيق الأهلية">
   <label style="display:block;margin-top:10px">الميعاد</label><input id="a_time" placeholder="مثال: ٣:٠٠ عصراً">
-  <label style="display:block;margin-top:10px">السعر (جنيه)</label><input id="a_price" type="number" value="70">
+  <label style="display:block;margin-top:10px">السعر (جنيه)</label><input id="a_price" type="number" value="130">
   <label style="display:block;margin-top:10px">السواق</label><select id="a_driver">${(db.drivers||[]).map(d=>`<option value="${esc(d.name)}">${esc(d.name)}</option>`).join('')||'<option value="">—</option>'}</select>
  </div>
  <button class="btn" onclick="addTrip()">احفظ الرحلة</button>
@@ -719,7 +720,7 @@ function removeBooking(bid){publish({k:'c',id:bid});sync(true);setTimeout(()=>{i
 function addTrip(){
  const g=id=>(document.getElementById(id).value||'').trim();
  const t={id:'t'+Date.now(),dir:g('a_dir')||'out',from:g('a_from')||'فاقوس',to:g('a_to')||'جامعة الزقازيق',
-  time:g('a_time')||'—',price:+g('a_price')||70,driver:g('a_driver')||'السواق',
+  time:g('a_time')||'—',price:+g('a_price')||130,driver:g('a_driver')||'السواق',
   plate:'هايس أبيض',phone:'',stops:STOPS.slice(),started:false};
  db.trips.push(t);save();admin();
 }
