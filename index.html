@@ -83,8 +83,8 @@ label{font-size:12px;font-weight:800;color:var(--muted)}
 <div id="app"></div>
 <script>
 const LS='wasalni_v2';
-const PASS={admin:'Zizo2003',driver:'20082003'};
-const NT='https://ntfy.sh/wasalni-zizo-7f3k2q';
+const PASSH_A='eeb7a602', PASSH_D='f8fd360e';
+const NT='https://ntfy.sh/wasalni-zizo-kx1510ru';
 const ONE=70, BOTH=130, RT=ONE*2-BOTH;
 const WA1='201213336125', WA2='201500866508', WA1D='01213336125', WA2D='01500866508';
 const PASSH=["e3608c21", "f39b5263", "e150d1a0", "d89c5184", "daa8af0b", "e5fad5e6", "d5dbeac6", "d888156f", "d667336a", "f41a9fab", "dd008740", "d8541a89", "df1ede07", "dd386988", "dcc79527", "df1dc146", "d6464b8f", "df420069", "e5c4fc2c", "dacdeb25", "d8651161", "dced45aa", "d6473168", "d65c800e", "da76be4c", "e46bff2f", "d855d344", "d5fff8e1", "f147540c", "e215baab", "e3b45128", "d8c3e26e", "d65dadad", "e5d5faa6", "dc8647a9", "dcfcb906", "f1c54406", "df1db1c0", "f1a376ee", "d823c7a1", "dd00a949", "d5ed68e2", "f3b376ed", "d8c4d9e8", "e4584985", "dabac627", "d624d3ec", "da641944", "d81f7520", "d89b45e0", "d841822e"];
@@ -159,7 +159,7 @@ function load(){try{const r=localStorage.getItem(LS);if(r)return JSON.parse(r)}c
  return {trips:[
   {id:'t1',dir:'out',from:'فاقوس',to:'جامعة الزقازيق',time:'٣:٠٠ عصراً',price:70,driver:'محمد السواق',plate:'هايس أبيض',phone:'',stops:STOPS.slice(),started:false},
   {id:'t2',dir:'back',from:'جامعة الزقازيق',to:'فاقوس',time:'٦:٠٠ مساءً',price:70,driver:'محمد السواق',plate:'هايس أبيض',phone:'',stops:STOPS.slice(),started:false}],
-  bookings:[], cancelled:[], usedPw:[], freed:[], regs:{}, outbox:[], profile:JSON.parse(localStorage.getItem('wprof')||'null'), photo:localStorage.getItem('wphoto')||'', mine:localStorage.getItem('wme')||'',
+  bookings:[], cancelled:[], usedPw:[], freed:[], regs:{}, outbox:[], profile:JSON.parse(localStorage.getItem('wprof')||'null'), auth:localStorage.getItem('wauth')||'', photo:localStorage.getItem('wphoto')||'', mine:localStorage.getItem('wme')||'',
  mineIds:JSON.parse(localStorage.getItem('wmids')||'[]'),
  stu:(localStorage.getItem('wstu')===null?null:Number(localStorage.getItem('wstu')))}}
 function save(){try{localStorage.setItem(LS,JSON.stringify(db))}catch(e){}}
@@ -249,8 +249,11 @@ async function flushOutbox(){
  db.outbox=rest; save();
 }
 function pending(){return (db.outbox||[]).length}
+let lastSeatCount=-1;
 function redraw(){
  const v=view.name;
+ if(v==='login'||v==='profile')return;
+ if(v==='seats'){const t=trip(draft.tripId);const n=t?bookingsOf(t.id).length:-1;if(n===lastSeatCount)return;lastSeatCount=n;}
  if(v==='home')home();
  else if(v==='direction')direction();
  else if(v==='student')student();
@@ -351,6 +354,7 @@ function student(){
 }
 function seats(id){
  const t=trip(id); if(!t)return go('direction');
+ lastSeatCount=bookingsOf(id).length;
  draft={tripId:id,seat:null,stop:null,name:''};
  view={name:'seats'}; render();
 }
@@ -441,18 +445,26 @@ function askPass(role){
 }
 function checkPass(role){
  const v=(document.getElementById('pw').value||'').trim();
- if(v===(PASS[role]||''))go(role); else alert('الباسوورد غلط');
+ const want=role==='admin'?PASSH_A:PASSH_D;
+ if(normCode(v)&&h32(normCode(v))===want){
+  db.auth=role; try{localStorage.setItem('wauth',role)}catch(e){}
+  go(role);
+ } else alert('الباسوورد غلط');
 }
+function staffOut(){ db.auth=''; try{localStorage.removeItem('wauth')}catch(e){} go('home') }
 function driver(){
+ if(db.auth!=='driver'){view={name:'pass'};return askPass('driver')}
  const cards=db.trips.map(t=>{const n=bookingsOf(t.id).length;
   return `<button class="card" onclick="driverTrip('${t.id}')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer">
   <div class="row"><div><div class="t1">${esc(t.from)} ← ${esc(t.to)}</div><div class="t2">${esc(t.time)}</div></div>
   <span class="chip">${ar(n)}/${ar(14)}</span></div>
   <div class="divider"></div><div class="row"><span class="chip ${t.started?'':'grey'}">${t.started?'متحرك':'لسه واقف'}</span>
   <span class="t2">${dirlbl(t.dir)}</span></div></button>`}).join('');
- $(brand('السواق')+`<h1>رحلاتي</h1>${cards}<button class="btn ghost" onclick="go('home')">رجوع</button>`);
+ $(brand('السواق')+`<h1>رحلاتي</h1>${cards}<button class="btn ghost" onclick="go('home')">رجوع</button>
+ <button class="btn ghost" onclick="staffOut()" style="font-size:13px;opacity:.75">تسجيل خروج</button>`);
 }
 function driverTrip(id){
+ if(db.auth!=='driver'){view={name:'pass'};return askPass('driver')}
  view={name:'drivertrip',id:id};
  const t=trip(id);const bk=bookingsOf(id);
  const stops=t.stops.map(s=>{const p=bk.filter(b=>b.stop===s);
@@ -472,6 +484,7 @@ function driverTrip(id){
 }
 function toggleStart(id){const t=trip(id);t.started=!t.started;save();driverTrip(id)}
 function admin(){
+ if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
  const cards=db.trips.map(t=>{const bk=bookingsOf(t.id);
   return `<button class="card" onclick="adminTrip('${t.id}')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer"><div class="row"><div><div class="t1">${esc(t.from)} ← ${esc(t.to)}</div>
   <div class="t2">${esc(t.time)} • ${esc(t.driver)} • ${ar(t.price)} ج</div></div><span class="chip">${ar(bk.length)}/${ar(14)}</span></div>
@@ -492,7 +505,8 @@ function admin(){
   <label style="display:block;margin-top:10px">السواق</label><input id="a_driver" value="محمد السواق">
  </div>
  <button class="btn" onclick="addTrip()">احفظ الرحلة</button>
- <button class="btn ghost" onclick="go('home')">رجوع</button>`);
+ <button class="btn ghost" onclick="go('home')">رجوع</button>
+ <button class="btn ghost" onclick="staffOut()" style="font-size:13px;opacity:.75">تسجيل خروج</button>`);
 }
 function adminRegs(){
  const list=Object.keys(db.regs||{}).map(k=>Object.assign({i:+k},db.regs[k])).sort((a,b)=>(b.t||0)-(a.t||0));
@@ -513,6 +527,7 @@ function freeCode(i){
  save(); send({k:'f',i:i}); adminRegs();
 }
 function adminTrip(id){
+ if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
  view={name:'admintrip',id:id};
  const t=trip(id);const bk=bookingsOf(id);
  const lis=bk.length?bk.map(b=>`<div class="li"><div class="av">${esc((b.name||'•').trim()[0])}</div>
