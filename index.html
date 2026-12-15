@@ -81,14 +81,15 @@ label{font-size:12px;font-weight:800;color:var(--muted)}
 const LS='wasalni_v2';
 const PASS={admin:'Zizo2003',driver:'20082003'};
 const NT='https://ntfy.sh/wasalni-zizo-7f3k2q';
+const ONE=70, BOTH=130, RT=ONE*2-BOTH;
 const STOPS=['بنك الإسكندرية - شارع شلتوت','جيهنا','كوبري الصحارة','أبو شلبي','الصالحية','الجامعة'];
 const SEATROWS=[[1,2],[3,4,5],[6,7,8],[9,10,11],[12,13,14]];
 let db=load(), view={name:'home'}, draft={}, SYNC=false, LASTSYNC=0;
 function load(){try{const r=localStorage.getItem(LS);if(r)return JSON.parse(r)}catch(e){}
  return {trips:[
-  {id:'t1',dir:'out',from:'فاقوس',to:'جامعة الزقازيق',time:'٣:٠٠ عصراً',price:130,driver:'محمد السواق',plate:'هايس أبيض',phone:'',stops:STOPS.slice(),started:false},
-  {id:'t2',dir:'back',from:'جامعة الزقازيق',to:'فاقوس',time:'٦:٠٠ مساءً',price:130,driver:'محمد السواق',plate:'هايس أبيض',phone:'',stops:STOPS.slice(),started:false}],
-  bookings:[], mine:localStorage.getItem('wme')||''}}
+  {id:'t1',dir:'out',from:'فاقوس',to:'جامعة الزقازيق',time:'٣:٠٠ عصراً',price:70,driver:'محمد السواق',plate:'هايس أبيض',phone:'',stops:STOPS.slice(),started:false},
+  {id:'t2',dir:'back',from:'جامعة الزقازيق',to:'فاقوس',time:'٦:٠٠ مساءً',price:70,driver:'محمد السواق',plate:'هايس أبيض',phone:'',stops:STOPS.slice(),started:false}],
+  bookings:[], mine:localStorage.getItem('wme')||'', mineIds:JSON.parse(localStorage.getItem('wmids')||'[]')}}
 function save(){try{localStorage.setItem(LS,JSON.stringify(db))}catch(e){}}
 const el=document.getElementById('app');
 const $=h=>{el.innerHTML=h;window.scrollTo(0,0)};
@@ -101,8 +102,16 @@ function brand(role){return `<div class="top"><div class="brand"><div class="log
 function trip(id){return db.trips.find(t=>t.id===id)}
 function bookingsOf(id){return db.bookings.filter(b=>b.tripId===id)}
 function seatTaken(id,seat){return db.bookings.find(b=>b.tripId===id&&b.seat===seat)}
-function myId(){return db.mine||''}
+function myIds(){const a=(db.mineIds&&db.mineIds.length)?db.mineIds:(db.mine?[db.mine]:[]);return a.filter(id=>db.bookings.some(b=>b.id===id))}
+function myId(){const a=myIds();return a.length?a[a.length-1]:''}
+function mineAll(){return myIds().map(id=>db.bookings.find(b=>b.id===id)).filter(Boolean)}
 function mineBooking(){const id=myId();return db.bookings.find(b=>b.id===id)}
+function addMine(id){db.mineIds=myIds().concat([id]);db.mine=id;try{localStorage.setItem('wmids',JSON.stringify(db.mineIds));localStorage.setItem('wme',id)}catch(e){}}
+function clearMine(){db.mineIds=[];db.mine='';try{localStorage.removeItem('wmids');localStorage.removeItem('wme')}catch(e){}}
+function needReturn(){const all=mineAll();if(!all.length)return false;const d=all[0]?trip(all[0].tripId):null;if(!d)return false;const hasOpp=all.some(b=>{const bt=trip(b.tripId);return bt&&(bt.dir||'out')!==(d.dir||'out')});return (db.mineIds||[]).length<2&&!hasOpp}
+function myTotal(){return mineAll().reduce((s,b)=>s+(b.paid||(trip(b.tripId)||{}).price||0),0)}
+function totalCard(b){const n=mineAll().length;return `<div class="card row"><span class="t2">${n>1?'إجمالي الرحلة (رايح جاي)':'سعر الرحلة'}</span><span class="price">${ar(myTotal())}<span style="font-size:12px">ج</span></span></div>`}
+function priceFor(t){const hasOpp=mineAll().some(b=>{const bt=trip(b.tripId);return bt&&(bt.dir||'out')!==(t.dir||'out')});return hasOpp?ONE-RT:ONE}
 
 /* ---------- sync over ntfy ---------- */
 async function sync(force){
@@ -119,7 +128,7 @@ async function sync(force){
     if(d.k==='c'&&d.id)cancel.add(d.id);
   }
   db.bookings=[...map.values()].filter(b=>!cancel.has(b.id))
-    .map(b=>({id:b.id,tripId:b.tripId,seat:b.seat,name:b.name,stop:b.stop}));
+    .map(b=>({id:b.id,tripId:b.tripId,seat:b.seat,name:b.name,stop:b.stop,paid:b.paid}));
   SYNC=true; LASTSYNC=Date.now(); save(); redraw();
  }catch(e){SYNC=false}
 }
@@ -161,23 +170,26 @@ function direction(){
  $(brand('طالب')+`<h1>رايح ولا جاي؟</h1><div class="sub">اختار نوع رحلتك</div>
  <div style="margin-top:20px;display:flex;flex-direction:column;gap:12px">
   <button class="card row" onclick="setDir('both')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer">
-   <span style="font-size:18px;font-weight:900">رايح جاي</span><span class="chip">الاتنين</span></button>
+   <span style="font-size:18px;font-weight:900">رايح جاي</span><span class="chip">${ar(BOTH)} ج</span></button>
   <button class="card row" onclick="setDir('out')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer">
-   <span style="font-size:18px;font-weight:900">رايح فقط</span><span class="chip">للجامعة</span></button>
+   <span style="font-size:18px;font-weight:900">رايح فقط</span><span class="chip">${ar(ONE)} ج</span></button>
   <button class="card row" onclick="setDir('back')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer">
-   <span style="font-size:18px;font-weight:900">جاي فقط</span><span class="chip">لفاقوس</span></button>
+   <span style="font-size:18px;font-weight:900">جاي فقط</span><span class="chip">${ar(ONE)} ج</span></button>
  </div>
  <button class="btn ghost" onclick="go('home')">رجوع</button>`);
 }
 function setDir(d){draft.dir=d;view={name:'student'};student()}
 function student(){
- const b=mineBooking(); if(b){view={name:'mytrip'};return myTrip(b)}
  if(!draft.dir){view={name:'direction'};return direction()}
- const list=draft.dir==='both'?db.trips.slice():db.trips.filter(t=>(t.dir||'out')===draft.dir);
+ const need=draft.dir==='both'?2:1;
+ if(mineAll().length>=need){view={name:'mytrip'};return myTrip(mineBooking())}
+ const have=mineAll().map(b=>b.tripId);
+ let list=draft.dir==='both'?db.trips.slice():db.trips.filter(t=>(t.dir||'out')===draft.dir);
+ list=list.filter(t=>have.indexOf(t.id)<0);
  const cards=list.map(t=>{const n=bookingsOf(t.id).length;
   return `<button class="card" onclick="seats('${t.id}')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer">
   <div class="row"><div><div class="t1">${esc(t.from)} ← ${esc(t.to)}</div><div class="t2">${esc(t.time)}</div></div>
-  <div class="price">${ar(t.price)}<span style="font-size:12px">ج</span></div></div>
+  <div class="price">${ar(priceFor(t))}<span style="font-size:12px">ج</span></div></div>
   <div class="divider"></div>
   <div class="row"><span class="chip">${ar(14-n)} كراسي فاضية</span><span class="chip grey">${dirlbl(t.dir)}</span></div></button>`}).join('');
  $(brand('طالب')+`<h1>أهلاً بيك</h1><div class="sub">اختار رحلتك</div>${cards||'<div class="card t2">مفيش رحلات في الاتجاه ده</div>'}
@@ -207,6 +219,7 @@ function render(){
  <label style="display:block;margin-top:12px">هتركب من فين؟</label>
  <select id="st" onchange="draft.stop=this.value"><option value="">اختار المحطة</option>
  ${t.stops.map(s=>`<option ${draft.stop===s?'selected':''}>${esc(s)}</option>`).join('')}</select></div>
+ <div class="card row"><span class="t2">سعر الكرسي</span><span class="price">${ar(priceFor(t))}<span style="font-size:12px">ج</span></span></div>
  <button class="btn" onclick="confirmBook()">${draft.seat?('أكّد كرسي '+ar(draft.seat)):'اختار كرسي الأول'}</button>
  <button class="btn ghost" onclick="go('student')">رجوع</button>
  <div class="small">${SYNC?'متزامن • بيتحدث لوحده':'بيتم الاتصال…'}</div>`);
@@ -224,8 +237,9 @@ async function confirmBook(){
  await sync(true);
  if(seatTaken(t.id,draft.seat))return alert('الكرسي ده اتحجز، اختار تاني');
  const id='b'+Date.now()+Math.random().toString(36).slice(2,6);
- db.mine=id; localStorage.setItem('wme',id);
- await publish({k:'b',id:id,tripId:t.id,seat:draft.seat,name:draft.name,stop:draft.stop});
+ const paid=priceFor(t);
+ addMine(id);
+ await publish({k:'b',id:id,tripId:t.id,seat:draft.seat,name:draft.name,stop:draft.stop,paid:paid});
  await sync(true);
  view={name:'mytrip'};
  const b=mineBooking();
@@ -247,13 +261,15 @@ function myTrip(b){
   <div><div class="t1" style="font-size:14px">${esc(t.driver)}</div><div class="t2">${esc(t.plate)}</div></div></div>
   ${t.phone?`<a class="chip" href="tel:${esc(t.phone)}" style="text-decoration:none">اتصال</a>`:''}</div></div>
  <h2>هتركب مع مين؟</h2><div class="card">${lis}</div>
+ ${totalCard(b)}
+ ${needReturn()?`<button class="btn" onclick="go('student')">احجز رحلة الرجوع بـ ${ar(ONE-RT)} ج</button>`:''}
  <button class="btn ghost" onclick="cancelMine()">إلغاء الحجز</button>
  <button class="btn ghost" onclick="go('home')">الرئيسية</button>`);
 }
 async function cancelMine(){
- const b=mineBooking(); if(!b)return;
- await publish({k:'c',id:b.id});
- db.mine=''; localStorage.removeItem('wme');
+ const all=mineAll(); if(!all.length)return;
+ for(const b of all) await publish({k:'c',id:b.id});
+ clearMine();
  await sync(true); go('direction');
 }
 function cancel(id){if(!id)return;publish({k:'c',id:id});sync(true)}
@@ -293,7 +309,7 @@ function driverTrip(id){
  <div class="row" style="margin-top:14px;gap:10px">
   <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900;color:var(--gold)">${ar(bk.length)}</div><div class="t2">حاجز</div></div>
   <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(14-bk.length)}</div><div class="t2">فاضي</div></div>
-  <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(bk.length*t.price)}</div><div class="t2">ج كاش</div></div>
+  <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(bk.reduce((s,b)=>s+(b.paid||t.price),0))}</div><div class="t2">ج كاش</div></div>
  </div>
  <h2>المحطات</h2>${stops}
  <button class="btn" onclick="toggleStart('${id}')">${t.started?'الباص متحرك — إيقاف':'بدأت الحركة'}</button>
@@ -330,7 +346,7 @@ function adminTrip(id){
  <div class="row" style="margin-top:14px;gap:10px">
   <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900;color:var(--gold)">${ar(bk.length)}</div><div class="t2">حاجز</div></div>
   <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(14-bk.length)}</div><div class="t2">فاضي</div></div>
-  <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(bk.length*t.price)}</div><div class="t2">ج كاش</div></div>
+  <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(bk.reduce((s,b)=>s+(b.paid||t.price),0))}</div><div class="t2">ج كاش</div></div>
  </div>
  <h2>الحاجزين</h2><div class="card">${lis}</div>
  <button class="btn ghost" onclick="go('admin')">رجوع</button>`);
