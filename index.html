@@ -305,8 +305,10 @@ async function confirmBook(){
  const id='b'+Date.now()+Math.random().toString(36).slice(2,6);
  const paid=priceFor(t);
  addMine(id);
+ db.bookings=(db.bookings||[]).concat([{id:id,tripId:t.id,seat:draft.seat,name:draft.name,stop:draft.stop,paid:paid}]);
+ save();
  await publish({k:'b',id:id,tripId:t.id,seat:draft.seat,name:draft.name,stop:draft.stop,paid:paid});
- await sync(true);
+ for(let k=0;k<4&&!mineBooking();k++){await new Promise(r=>setTimeout(r,700));await sync(true);}
  view={name:'mytrip'};
  const b=mineBooking();
  if(b)myTrip(b); else {alert('مش عارف أوصل للسيرفر، جرب تاني');go('student')}
