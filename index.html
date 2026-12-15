@@ -1,0 +1,374 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0A1B2E">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="وصلني">
+<title>وصلني — WASALNI TRAVEL</title>
+<style>
+:root{--navy:#071322;--navy2:#0A1B2E;--card:rgba(255,255,255,.06);--line:rgba(255,194,75,.28);
+--gold:#FFC24B;--orange:#FF8A3C;--muted:#9FB6CE;--green:#63D29B}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:radial-gradient(120% 60% at 50% 0%,#123A5C 0%,var(--navy2) 45%,var(--navy) 100%);
+color:#fff;font-family:'Noto Kufi Arabic',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;
+min-height:100dvh;display:flex;justify-content:center}
+#app{width:100%;max-width:520px;min-height:100dvh;padding:18px 16px 26px;display:flex;flex-direction:column;position:relative}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(140deg,var(--orange),var(--gold));
+display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:#071322}
+.bname{font-size:19px;font-weight:900;line-height:1.1}
+.bsub{font-size:11px;font-weight:700;color:var(--gold);letter-spacing:1.5px;direction:ltr}
+.role{font-size:12px;font-weight:800;color:var(--muted);background:rgba(255,255,255,.07);
+border:1.5px solid var(--line);padding:7px 14px;border-radius:20px}
+h1{font-size:26px;font-weight:900;line-height:1.3}
+h2{font-size:18px;font-weight:900;margin:18px 0 10px}
+.sub{font-size:14px;font-weight:700;color:var(--muted);line-height:1.6}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:16px;margin-top:12px}
+.card.sel{border-color:var(--gold);background:rgba(255,194,75,.12)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.divider{height:1.5px;background:rgba(255,255,255,.1);margin:12px 0}
+.btn{display:block;width:100%;text-align:center;border:0;background:linear-gradient(90deg,var(--orange),var(--gold));
+color:#071322;font-size:18px;font-weight:900;padding:16px;border-radius:16px;margin-top:14px;
+font-family:inherit;cursor:pointer}
+.btn.ghost{background:rgba(255,255,255,.08);color:#fff;border:1.5px solid var(--line)}
+.btn:active{transform:scale(.99)}
+.chip{display:inline-block;background:rgba(255,194,75,.16);color:var(--gold);font-size:12px;font-weight:900;
+padding:6px 12px;border-radius:15px}
+.chip.grey{background:rgba(255,255,255,.08);color:var(--muted)}
+.price{font-size:20px;font-weight:900;color:var(--gold)}
+.t1{font-size:17px;font-weight:900}
+.t2{font-size:12.5px;font-weight:700;color:var(--muted)}
+.bus{border:2px solid rgba(255,194,75,.35);border-radius:22px;padding:14px 10px;background:rgba(255,255,255,.04);margin-top:12px}
+.seatrow{display:flex;justify-content:center;gap:10px;margin-bottom:10px}
+.seatrow.front{margin-bottom:14px}
+.seat{width:62px;height:52px;border-radius:13px;display:flex;align-items:center;justify-content:center;
+font-size:19px;font-weight:900;border:2px solid rgba(255,194,75,.55);color:var(--gold);
+background:rgba(255,194,75,.08);font-family:inherit;cursor:pointer}
+.seat.taken{border-color:rgba(255,255,255,.16);color:#7E93A8;background:rgba(255,255,255,.06);cursor:not-allowed}
+.seat.mine{border-color:var(--gold);background:linear-gradient(140deg,var(--orange),var(--gold));color:#071322}
+.driver{width:62px;height:52px;border-radius:13px;display:flex;align-items:center;justify-content:center;
+font-size:11px;font-weight:900;color:var(--muted);border:2px dashed rgba(255,255,255,.22)}
+.legend{display:flex;gap:12px;justify-content:center;margin-top:10px;font-size:11px;font-weight:800;color:var(--muted);flex-wrap:wrap}
+.dotl{width:11px;height:11px;border-radius:4px;display:inline-block;margin-left:5px;vertical-align:-1px}
+.av{width:38px;height:38px;border-radius:50%;background:linear-gradient(140deg,var(--orange),var(--gold));
+color:#071322;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;flex:0 0 38px}
+.li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1.5px solid rgba(255,255,255,.07)}
+.li:last-child{border-bottom:0}
+.ok{color:var(--green);font-size:12px;font-weight:900}
+input,select{width:100%;background:rgba(255,255,255,.06);border:1.5px solid var(--line);border-radius:14px;
+color:#fff;font-family:inherit;font-size:16px;font-weight:800;padding:13px 14px;margin-top:8px;outline:none}
+input::placeholder{color:#5F7A93}
+select option{background:#0A1B2E;color:#fff}
+label{font-size:12px;font-weight:800;color:var(--muted)}
+.banner{background:rgba(99,210,155,.12);border:1.5px solid var(--green);border-radius:18px;padding:14px;text-align:center;margin-top:12px}
+.pill{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.center{flex:1;display:flex;flex-direction:column;justify-content:center}
+.small{font-size:11px;color:#5F7A93;text-align:center;margin-top:auto;padding-top:18px;line-height:1.7}
+.big{font-size:64px;font-weight:900;color:var(--gold);line-height:1.1;text-align:center}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const LS='wasalni_v2';
+const PASS={admin:'Zizo2003',driver:'20082003'};
+const NT='https://ntfy.sh/wasalni-zizo-7f3k2q';
+const STOPS=['بنك الإسكندرية - شارع شلتوت','جيهنا','كوبري الصحارة','أبو شلبي','الصالحية','الجامعة'];
+const SEATROWS=[[1,2],[3,4,5],[6,7,8],[9,10,11],[12,13,14]];
+let db=load(), view={name:'home'}, draft={}, SYNC=false, LASTSYNC=0;
+function load(){try{const r=localStorage.getItem(LS);if(r)return JSON.parse(r)}catch(e){}
+ return {trips:[
+  {id:'t1',dir:'out',from:'فاقوس',to:'جامعة الزقازيق',time:'٣:٠٠ عصراً',price:130,driver:'محمد السواق',plate:'هايس أبيض',phone:'',stops:STOPS.slice(),started:false},
+  {id:'t2',dir:'back',from:'جامعة الزقازيق',to:'فاقوس',time:'٦:٠٠ مساءً',price:130,driver:'محمد السواق',plate:'هايس أبيض',phone:'',stops:STOPS.slice(),started:false}],
+  bookings:[], mine:localStorage.getItem('wme')||''}}
+function save(){try{localStorage.setItem(LS,JSON.stringify(db))}catch(e){}}
+const el=document.getElementById('app');
+const $=h=>{el.innerHTML=h;window.scrollTo(0,0)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function ar(n){try{return Number(n).toLocaleString('ar-EG')}catch(e){return String(n)}}
+function dirlbl(d){return d==='out'?'رايح':(d==='back'?'جاي':'رايح جاي')}
+function brand(role){return `<div class="top"><div class="brand"><div class="logo">و</div>
+<div><div class="bname">وصلني</div><div class="bsub">WASALNI TRAVEL</div></div></div>
+<div class="role">${role}</div></div>`}
+function trip(id){return db.trips.find(t=>t.id===id)}
+function bookingsOf(id){return db.bookings.filter(b=>b.tripId===id)}
+function seatTaken(id,seat){return db.bookings.find(b=>b.tripId===id&&b.seat===seat)}
+function myId(){return db.mine||''}
+function mineBooking(){const id=myId();return db.bookings.find(b=>b.id===id)}
+
+/* ---------- sync over ntfy ---------- */
+async function sync(force){
+ if(!force && Date.now()-LASTSYNC<1500) return;
+ try{
+  const r=await fetch(NT+'/json?poll=1&since=all',{cache:'no-store'});
+  const txt=await r.text();
+  const evs=txt.split('\n').filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(x=>x&&x.event==='message');
+  const cancel=new Set(), map=new Map();
+  for(const e of evs){
+    let d;try{d=JSON.parse(e.message)}catch(_){continue}
+    if(!d||!d.k)continue;
+    if(d.k==='b'&&d.id&&!map.has(d.id))map.set(d.id,d);
+    if(d.k==='c'&&d.id)cancel.add(d.id);
+  }
+  db.bookings=[...map.values()].filter(b=>!cancel.has(b.id))
+    .map(b=>({id:b.id,tripId:b.tripId,seat:b.seat,name:b.name,stop:b.stop}));
+  SYNC=true; LASTSYNC=Date.now(); save(); redraw();
+ }catch(e){SYNC=false}
+}
+function publish(obj){
+ return fetch(NT,{method:'POST',body:JSON.stringify(obj)}).catch(()=>{});
+}
+function redraw(){
+ const v=view.name;
+ if(v==='home')home();
+ else if(v==='direction')direction();
+ else if(v==='student')student();
+ else if(v==='seats')render();
+ else if(v==='done'){const b=mineBooking();b?myTrip(b):student()}
+ else if(v==='mytrip'){const b=mineBooking();b?myTrip(b):student()}
+ else if(v==='driver')driver();
+ else if(v==='drivertrip')driverTrip(view.id);
+ else if(v==='admin')admin();
+ else if(v==='admintrip')adminTrip(view.id);
+}
+
+/* ---------- screens ---------- */
+function home(){
+ $(`<div class="center" style="text-align:center">
+ <div class="logo" style="width:96px;height:96px;border-radius:28px;font-size:52px;margin:0 auto">و</div>
+ <div style="font-size:40px;font-weight:900;margin-top:16px">وصلني</div>
+ <div class="bsub" style="font-size:15px;margin-top:6px">WASALNI TRAVEL</div>
+ <div class="sub" style="margin-top:10px">رحلات جامعة الزقازيق الأهلية</div>
+ <div style="margin-top:34px;display:flex;flex-direction:column;gap:12px">
+ <button class="card row" onclick="go('direction')" style="cursor:pointer;text-align:right;width:100%;font-family:inherit;color:#fff">
+ <span style="font-size:18px;font-weight:900">طالب</span><span class="chip">احجز كرسيك</span></button>
+ <button class="card row" onclick="askPass('driver')" style="cursor:pointer;text-align:right;width:100%;font-family:inherit;color:#fff">
+ <span style="font-size:18px;font-weight:900">سواق</span><span class="chip">رحلتك</span></button>
+ <button class="card row" onclick="askPass('admin')" style="cursor:pointer;text-align:right;width:100%;font-family:inherit;color:#fff">
+ <span style="font-size:18px;font-weight:900;color:#FFC24B">الأدمن</span><span class="chip">إدارة</span></button>
+ </div>
+ <div class="small">الدفع كاش مع السواق</div></div>`);
+}
+function direction(){
+ $(brand('طالب')+`<h1>رايح ولا جاي؟</h1><div class="sub">اختار نوع رحلتك</div>
+ <div style="margin-top:20px;display:flex;flex-direction:column;gap:12px">
+  <button class="card row" onclick="setDir('both')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer">
+   <span style="font-size:18px;font-weight:900">رايح جاي</span><span class="chip">الاتنين</span></button>
+  <button class="card row" onclick="setDir('out')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer">
+   <span style="font-size:18px;font-weight:900">رايح فقط</span><span class="chip">للجامعة</span></button>
+  <button class="card row" onclick="setDir('back')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer">
+   <span style="font-size:18px;font-weight:900">جاي فقط</span><span class="chip">لفاقوس</span></button>
+ </div>
+ <button class="btn ghost" onclick="go('home')">رجوع</button>`);
+}
+function setDir(d){draft.dir=d;view={name:'student'};student()}
+function student(){
+ const b=mineBooking(); if(b){view={name:'mytrip'};return myTrip(b)}
+ if(!draft.dir){view={name:'direction'};return direction()}
+ const list=draft.dir==='both'?db.trips.slice():db.trips.filter(t=>(t.dir||'out')===draft.dir);
+ const cards=list.map(t=>{const n=bookingsOf(t.id).length;
+  return `<button class="card" onclick="seats('${t.id}')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer">
+  <div class="row"><div><div class="t1">${esc(t.from)} ← ${esc(t.to)}</div><div class="t2">${esc(t.time)}</div></div>
+  <div class="price">${ar(t.price)}<span style="font-size:12px">ج</span></div></div>
+  <div class="divider"></div>
+  <div class="row"><span class="chip">${ar(14-n)} كراسي فاضية</span><span class="chip grey">${dirlbl(t.dir)}</span></div></button>`}).join('');
+ $(brand('طالب')+`<h1>أهلاً بيك</h1><div class="sub">اختار رحلتك</div>${cards||'<div class="card t2">مفيش رحلات في الاتجاه ده</div>'}
+ <div class="small">${SYNC?'الحجوزات متزامنة بين كل الموبايلات':'بيتم الاتصال…'}</div>
+ <button class="btn ghost" onclick="go('direction')">رجوع</button>`);
+}
+function seats(id){
+ const t=trip(id); if(!t)return go('direction');
+ draft={tripId:id,seat:null,stop:null,name:''};
+ view={name:'seats'}; render();
+}
+function render(){
+ const t=trip(draft.tripId); const bk=bookingsOf(t.id); const mid=myId();
+ const rows=SEATROWS.map((r,ri)=>`<div class="seatrow${ri===0?' front':''}">`+
+  (ri===0?`<div class="driver">السواق</div>`:'')+
+  r.map(n=>{const b=seatTaken(t.id,n);
+    const isMine=b&&b.id===mid;
+    const cls='seat'+(b?(isMine?' mine':' taken'):'')+(draft.seat===n&&!b?' mine':'');
+    const txt=b?(b.name||'•').trim()[0]:ar(n);
+    return `<button class="${cls}" ${b?'disabled':''} onclick="pick(${n})">${esc(txt)}</button>`}).join('')+`</div>`).join('');
+ $(brand('اختيار الكرسي')+`<div class="row"><h1 style="font-size:22px">${esc(t.time)}</h1><span class="chip">${ar(14-bk.length)} فاضي</span></div>
+ <div class="bus">${rows}</div>
+ <div class="legend"><span><span class="dotl" style="background:rgba(255,194,75,.25);border:1.5px solid #FFC24B"></span>فاضي</span>
+ <span><span class="dotl" style="background:#FFC24B"></span>كرسيك</span>
+ <span><span class="dotl" style="background:rgba(255,255,255,.15)"></span>محجوز (أول حرف)</span></div>
+ <div class="card"><label>اسمك</label><input id="nm" placeholder="اكتب اسمك" value="${esc(draft.name)}" oninput="draft.name=this.value">
+ <label style="display:block;margin-top:12px">هتركب من فين؟</label>
+ <select id="st" onchange="draft.stop=this.value"><option value="">اختار المحطة</option>
+ ${t.stops.map(s=>`<option ${draft.stop===s?'selected':''}>${esc(s)}</option>`).join('')}</select></div>
+ <button class="btn" onclick="confirmBook()">${draft.seat?('أكّد كرسي '+ar(draft.seat)):'اختار كرسي الأول'}</button>
+ <button class="btn ghost" onclick="go('student')">رجوع</button>
+ <div class="small">${SYNC?'متزامن • بيتحدث لوحده':'بيتم الاتصال…'}</div>`);
+}
+function pick(n){const t=trip(draft.tripId);if(seatTaken(t.id,n))return;
+ draft.name=document.getElementById('nm').value;draft.stop=document.getElementById('st').value;
+ draft.seat=n;render()}
+async function confirmBook(){
+ const t=trip(draft.tripId);
+ draft.name=(document.getElementById('nm').value||draft.name||'').trim();
+ draft.stop=draft.stop||document.getElementById('st').value;
+ if(!draft.seat)return alert('اختار كرسي');
+ if(!draft.name)return alert('اكتب اسمك');
+ if(!draft.stop)return alert('اختار المحطة');
+ await sync(true);
+ if(seatTaken(t.id,draft.seat))return alert('الكرسي ده اتحجز، اختار تاني');
+ const id='b'+Date.now()+Math.random().toString(36).slice(2,6);
+ db.mine=id; localStorage.setItem('wme',id);
+ await publish({k:'b',id:id,tripId:t.id,seat:draft.seat,name:draft.name,stop:draft.stop});
+ await sync(true);
+ view={name:'mytrip'};
+ const b=mineBooking();
+ if(b)myTrip(b); else {alert('مش عارف أوصل للسيرفر، جرب تاني');go('student')}
+}
+function myTrip(b){
+ const t=trip(b.tripId)||db.trips[0];
+ const others=bookingsOf(t.id).filter(x=>x.id!==b.id);
+ const lis=others.length?others.map(o=>`<div class="li"><div class="av">${esc((o.name||'•').trim()[0])}</div>
+  <div style="flex:1"><div class="t1" style="font-size:14px">${esc(o.name)}</div><div class="t2">${esc(o.stop)}</div></div>
+  <div class="chip grey">كرسي ${ar(o.seat)}</div></div>`).join(''):'<div class="t2">لسه محدش حجز معاك</div>';
+ $(brand('رحلتك')+(t.started?`<div class="banner"><div style="font-size:13px;font-weight:900;color:var(--green)">الباص اتحرك</div>
+  <div class="t1" style="margin-top:4px">السواق بدأ الحركة</div></div>`:
+  `<div class="card"><div class="row"><div><div class="t2">حالة الباص</div><div class="t1">لسه في المحطة</div></div><span class="chip grey">${esc(t.time)}</span></div></div>`)+
+ `<div class="card" style="text-align:center"><div class="t2">كرسيك</div><div class="big">${ar(b.seat)}</div>
+  <div class="chip" style="margin-top:6px">${esc(t.time)} • ${esc(b.stop)}</div></div>
+ <div class="card"><div class="row"><div style="display:flex;align-items:center;gap:10px">
+  <div class="av" style="background:#1B4A70;color:#fff">${esc((t.driver||'م').trim()[0])}</div>
+  <div><div class="t1" style="font-size:14px">${esc(t.driver)}</div><div class="t2">${esc(t.plate)}</div></div></div>
+  ${t.phone?`<a class="chip" href="tel:${esc(t.phone)}" style="text-decoration:none">اتصال</a>`:''}</div></div>
+ <h2>هتركب مع مين؟</h2><div class="card">${lis}</div>
+ <button class="btn ghost" onclick="cancelMine()">إلغاء الحجز</button>
+ <button class="btn ghost" onclick="go('home')">الرئيسية</button>`);
+}
+async function cancelMine(){
+ const b=mineBooking(); if(!b)return;
+ await publish({k:'c',id:b.id});
+ db.mine=''; localStorage.removeItem('wme');
+ await sync(true); go('direction');
+}
+function cancel(id){if(!id)return;publish({k:'c',id:id});sync(true)}
+function askPass(role){
+ const t=role==='admin'?'الأدمن':'السواق';
+ $(brand('باسوورد')+`<div class="center">
+ <div style="text-align:center"><div class="logo" style="width:76px;height:76px;border-radius:22px;font-size:38px;margin:0 auto">و</div>
+ <h1 style="margin-top:16px">باسوورد ${t}</h1><div class="sub">محدش يدخل غيرك</div></div>
+ <div class="card" style="margin-top:26px"><label>الباسوورد</label>
+ <input id="pw" type="password" placeholder="••••" onkeydown="if(event.key==='Enter')checkPass('${role}')"></div>
+ <button class="btn" onclick="checkPass('${role}')">دخول</button>
+ <button class="btn ghost" onclick="go('home')">رجوع</button></div>`);
+ setTimeout(()=>{const e=document.getElementById('pw');if(e)e.focus()},80);
+}
+function checkPass(role){
+ const v=(document.getElementById('pw').value||'').trim();
+ if(v===(PASS[role]||''))go(role); else alert('الباسوورد غلط');
+}
+function driver(){
+ const cards=db.trips.map(t=>{const n=bookingsOf(t.id).length;
+  return `<button class="card" onclick="driverTrip('${t.id}')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer">
+  <div class="row"><div><div class="t1">${esc(t.from)} ← ${esc(t.to)}</div><div class="t2">${esc(t.time)}</div></div>
+  <span class="chip">${ar(n)}/${ar(14)}</span></div>
+  <div class="divider"></div><div class="row"><span class="chip ${t.started?'':'grey'}">${t.started?'متحرك':'لسه واقف'}</span>
+  <span class="t2">${dirlbl(t.dir)}</span></div></button>`}).join('');
+ $(brand('السواق')+`<h1>رحلاتي</h1>${cards}<button class="btn ghost" onclick="go('home')">رجوع</button>`);
+}
+function driverTrip(id){
+ view={name:'drivertrip',id:id};
+ const t=trip(id);const bk=bookingsOf(id);
+ const stops=t.stops.map(s=>{const p=bk.filter(b=>b.stop===s);
+  return `<div class="card" style="padding:12px 14px"><div class="row"><div>
+   <div class="t1" style="font-size:14px">${esc(s)}</div>
+   <div class="t2">${p.length?p.map(x=>esc(x.name)+' (كرسي '+ar(x.seat)+')').join(' • '):'مفيش حد'}</div></div>
+   <span class="chip">${ar(p.length)}</span></div></div>`}).join('');
+ $(brand('السواق')+`<h1 style="font-size:22px">${esc(t.time)}</h1>
+ <div class="row" style="margin-top:14px;gap:10px">
+  <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900;color:var(--gold)">${ar(bk.length)}</div><div class="t2">حاجز</div></div>
+  <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(14-bk.length)}</div><div class="t2">فاضي</div></div>
+  <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(bk.length*t.price)}</div><div class="t2">ج كاش</div></div>
+ </div>
+ <h2>المحطات</h2>${stops}
+ <button class="btn" onclick="toggleStart('${id}')">${t.started?'الباص متحرك — إيقاف':'بدأت الحركة'}</button>
+ <button class="btn ghost" onclick="go('driver')">رجوع</button>`);
+}
+function toggleStart(id){const t=trip(id);t.started=!t.started;save();driverTrip(id)}
+function admin(){
+ const cards=db.trips.map(t=>{const bk=bookingsOf(t.id);
+  return `<button class="card" onclick="adminTrip('${t.id}')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer"><div class="row"><div><div class="t1">${esc(t.from)} ← ${esc(t.to)}</div>
+  <div class="t2">${esc(t.time)} • ${esc(t.driver)} • ${ar(t.price)} ج</div></div><span class="chip">${ar(bk.length)}/${ar(14)}</span></div>
+  <div class="divider"></div><div class="row"><span class="chip ${t.started?'':'grey'}">${t.started?'متحرك':'واقف'}</span>
+  <span class="t2">${ar(t.stops.length)} محطات</span></div></button>`}).join('');
+ $(brand('الأدمن')+`<h1>الرحلات</h1>${cards}
+ <h2>إضافة رحلة</h2>
+ <div class="card">
+  <label>نوع الرحلة</label><select id="a_dir"><option value="out">رايح (للجامعة)</option><option value="back">جاي (لفاقوس)</option></select>
+  <label style="display:block;margin-top:10px">من</label><input id="a_from" value="فاقوس">
+  <label style="display:block;margin-top:10px">إلى</label><input id="a_to" value="جامعة الزقازيق">
+  <label style="display:block;margin-top:10px">الميعاد</label><input id="a_time" placeholder="مثال: ٣:٠٠ عصراً">
+  <label style="display:block;margin-top:10px">السعر (جنيه)</label><input id="a_price" type="number" value="130">
+  <label style="display:block;margin-top:10px">السواق</label><input id="a_driver" value="محمد السواق">
+ </div>
+ <button class="btn" onclick="addTrip()">احفظ الرحلة</button>
+ <button class="btn ghost" onclick="go('home')">رجوع</button>`);
+}
+function adminTrip(id){
+ view={name:'admintrip',id:id};
+ const t=trip(id);const bk=bookingsOf(id);
+ const lis=bk.length?bk.map(b=>`<div class="li"><div class="av">${esc((b.name||'•').trim()[0])}</div>
+  <div style="flex:1"><div class="t1" style="font-size:14px">${esc(b.name)}</div><div class="t2">${esc(b.stop)} • كرسي ${ar(b.seat)}</div></div>
+  <button class="chip grey" style="border:0;font-family:inherit" onclick="removeBooking('${b.id}')">حذف</button></div>`).join(''):'<div class="t2">مفيش حجوزات</div>';
+ $(brand('الأدمن')+`<h1 style="font-size:22px">${esc(t.from)} ← ${esc(t.to)}</h1>
+ <div class="sub">${esc(t.time)} • ${esc(t.driver)}</div>
+ <div class="row" style="margin-top:14px;gap:10px">
+  <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900;color:var(--gold)">${ar(bk.length)}</div><div class="t2">حاجز</div></div>
+  <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(14-bk.length)}</div><div class="t2">فاضي</div></div>
+  <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(bk.length*t.price)}</div><div class="t2">ج كاش</div></div>
+ </div>
+ <h2>الحاجزين</h2><div class="card">${lis}</div>
+ <button class="btn ghost" onclick="go('admin')">رجوع</button>`);
+}
+function removeBooking(bid){publish({k:'c',id:bid});sync(true);setTimeout(()=>{if(view.name==='admintrip')adminTrip(view.id)},400)}
+function addTrip(){
+ const g=id=>(document.getElementById(id).value||'').trim();
+ const t={id:'t'+Date.now(),dir:g('a_dir')||'out',from:g('a_from')||'فاقوس',to:g('a_to')||'جامعة الزقازيق',
+  time:g('a_time')||'—',price:+g('a_price')||130,driver:g('a_driver')||'السواق',
+  plate:'هايس أبيض',phone:'',stops:STOPS.slice(),started:false};
+ db.trips.push(t);save();admin();
+}
+function go(v){
+ if(v==='home'){view={name:'home'};home()}
+ else if(v==='direction'){view={name:'direction'};direction()}
+ else if(v==='student'){view={name:'student'};student()}
+ else if(v==='driver'){view={name:'driver'};driver()}
+ else if(v==='admin'){view={name:'admin'};admin()}
+}
+window.go=go;window.pick=pick;window.confirmBook=confirmBook;window.seats=seats;
+window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
+window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
+window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;
+window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
+sync(true);
+setInterval(()=>{sync(false)},5000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync(true)});
+const _q=new URLSearchParams(location.search);
+if(_q.get('v')==='seats'){draft={tripId:db.trips[0].id,seat:null,stop:null,name:''};view={name:'seats'};render();}
+else if(_q.get('v')==='direction'){view={name:'direction'};direction();}
+else if(_q.get('v')==='driver'){view={name:'driver'};driver();}
+else if(_q.get('v')==='admin'){view={name:'admin'};admin();}
+else if(_q.get('v')==='pass'){askPass('admin');}
+else {view={name:'home'};home();}
+
+</script>
+<script>
+if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+</script>
+</body>
+</html>
