@@ -353,13 +353,18 @@ function student(){
  <button class="btn ghost" onclick="go('direction')">رجوع</button>`);
 }
 function seats(id){
+ if(!stuOk()){view={name:'login'};return login()}
+ if(!profOk()){view={name:'profile'};return profile()}
  const t=trip(id); if(!t)return go('direction');
  lastSeatCount=bookingsOf(id).length;
  draft={tripId:id,seat:null,stop:null,name:''};
  view={name:'seats'}; render();
 }
 function render(){
- const t=trip(draft.tripId); const bk=bookingsOf(t.id); const mid=myId();
+ if(!stuOk()){view={name:'login'};return login()}
+ if(!profOk()){view={name:'profile'};return profile()}
+ const t=trip(draft.tripId); if(!t){view={name:'direction'};return direction()}
+ const bk=bookingsOf(t.id); const mid=myId();
  const rows=SEATROWS.map((r,ri)=>`<div class="seatrow${ri===0?' front':''}">`+
   (ri===0?`<div class="driver">السواق</div>`:'')+
   r.map(n=>{const b=seatTaken(t.id,n);
@@ -380,12 +385,16 @@ function render(){
  <button class="btn" onclick="confirmBook()">${draft.seat?('أكّد كرسي '+ar(draft.seat)):'اختار كرسي الأول'}</button>
  <button class="btn ghost" onclick="go('student')">رجوع</button>
  <div class="small">${SYNC?'متزامن • بيتحدث لوحده':'بيتم الاتصال…'}</div>`);
+ const _nm=document.getElementById('nm'); if(_nm&&draft.name)_nm.value=draft.name;
+ const _st=document.getElementById('st'); if(_st&&draft.stop)_st.value=draft.stop;
 }
 function pick(n){const t=trip(draft.tripId);if(seatTaken(t.id,n))return;
  draft.name=document.getElementById('nm').value;draft.stop=document.getElementById('st').value;
  draft.seat=n;render()}
 async function confirmBook(){
- const t=trip(draft.tripId);
+ if(!stuOk()){view={name:'login'};return login()}
+ if(!profOk()){view={name:'profile'};return profile()}
+ const t=trip(draft.tripId); if(!t)return go('direction');
  draft.name=(document.getElementById('nm').value||draft.name||'').trim();
  draft.stop=draft.stop||document.getElementById('st').value;
  if(!draft.seat)return alert('اختار كرسي');
