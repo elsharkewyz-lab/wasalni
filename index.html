@@ -162,7 +162,9 @@ function saveProfile(){
 const STOPS=['بنك الإسكندرية - شارع شلتوت','جيهنا','كوبري الصحارة','أبو شلبي','الصالحية','الجامعة'];
 const SEATROWS=[[1,2],[3,4,5],[6,7,8],[9,10,11],[12,13,14]];
 let db=load(), view={name:'home'}, draft={}, SYNC=false, LASTSYNC=0;
-function load(){try{const r=localStorage.getItem(LS);if(r)return JSON.parse(r)}catch(e){}
+try{if((db.stu===null||db.stu===undefined)&&db.profile&&db.profile.college){const _k=localStorage.getItem('wstuKeep');if(_k!==null){db.stu=Number(_k);localStorage.setItem('wstu',_k)}}}catch(e){}
+function load(){let _o=null;try{const r=localStorage.getItem(LS);if(r)_o=JSON.parse(r)}catch(e){}
+ if(_o){try{if((_o.stu===null||_o.stu===undefined)&&_o.profile&&_o.profile.college){const k=localStorage.getItem('wstuKeep');if(k!==null){_o.stu=Number(k);localStorage.setItem('wstu',k)}}}catch(e){} return _o}
  return {trips:[
   {id:'t1',dir:'out',from:'فاقوس',to:'جامعة الزقازيق الأهلية',time:'٣:٠٠ عصراً',price:70,driver:'محمد السواق',plate:'هايس أبيض',phone:'',stops:STOPS.slice(),started:false},
   {id:'t2',dir:'back',from:'جامعة الزقازيق الأهلية',to:'فاقوس',time:'٦:٠٠ مساءً',price:70,driver:'محمد السواق',plate:'هايس أبيض',phone:'',stops:STOPS.slice(),started:false}],
@@ -173,6 +175,7 @@ function save(){try{localStorage.setItem(LS,JSON.stringify(db))}catch(e){}}
 const el=document.getElementById('app');
 const $=h=>{el.innerHTML=h;window.scrollTo(0,0)};
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function yrLbl(y){if(y===null||y===undefined||y==='')return '';const n=Number(y);if(!isNaN(n)&&n>=1&&n<=YEARS.length)return YEARS[n-1];return String(y)}
 function ar(n){try{return Number(n).toLocaleString('ar-EG')}catch(e){return String(n)}}
 function ava(i,letter,sz){const im=(db.photos||{})[i];
  const s2=sz||34;
@@ -359,7 +362,7 @@ function doLogin(){
  const i=codeIndex(v);
  if(i<0) return alert('الباسورد غلط. اتأكد من الأرقام أو كلمنا على واتساب نبعتلك واحد.');
  if((db.usedPw||[]).indexOf(i)>=0) return alert('الباسورد ده اتستخدم قبل كده. كلمنا على واتساب نبعتلك باسورد جديد.');
- db.stu=i; try{localStorage.setItem('wstu',String(i))}catch(e){}
+ db.stu=i; try{localStorage.setItem('wstu',String(i));localStorage.setItem('wstuKeep',String(i))}catch(e){}
  db.usedPw=(db.usedPw||[]).concat([i]); save();
  send({k:'p',i:i});
  if(profOk())go('direction'); else {view={name:'profile'};profile()}
@@ -469,7 +472,7 @@ function myTrip(b){
  ${pending()?'<div class="small">النت مش واصل — حجزك محفوظ على تليفونك وهيتزامن لوحده أول ما النت يرجع</div>':''}
  <button class="btn ghost" onclick="cancelMine()">إلغاء الحجز</button>
  <button class="btn ghost" onclick="go('home')">الرئيسية</button>
- <button class="btn ghost" onclick="logout()" style="font-size:13px;opacity:.75">تسجيل خروج</button>`);
+`);
 }
 async function cancelMine(){
  const all=mineAll(); if(!all.length)return;
@@ -607,7 +610,7 @@ function statRow(o){
   return `<div class="row" style="margin-top:8px"><span class="chip">${lbl}</span><span class="t2">${esc(t.time||'')}</span><span class="chip">كرسي ${ar(b.seat||0)}</span></div>`
    +(b.stop?`<div class="t2" style="margin-top:4px">محطة: ${esc(b.stop)}</div>`:'')};
  return `<div class="card" style="margin-top:10px"><div class="t1">${esc(o.name||'بدون اسم')}</div>
- <div class="t2">${esc(o.col||'—')}${o.yr?' • '+esc(o.yr):''}</div>${leg(o.out,'رايح')}${leg(o.back,'جاي')}</div>`;
+ <div class="t2">${esc(o.col||'—')}${o.yr?' • '+esc(yrLbl(o.yr)):''}</div>${leg(o.out,'رايح')}${leg(o.back,'جاي')}</div>`;
 }
 function adminStats(){
  if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
@@ -662,7 +665,7 @@ function adminRegs(){
  const list=Object.keys(db.regs||{}).map(k=>Object.assign({i:+k},db.regs[k])).sort((a,b)=>(b.t||0)-(a.t||0));
  const rows=list.length?list.map(r=>`<div class="li">${ava(r.i,(r.name||'•').trim()[0],38)}
   <div style="flex:1"><div class="t1" style="font-size:14px">${esc(r.name||'بدون اسم')}</div>
-  <div class="t2">${r.yr?('سنة '+ar(r.yr)):''}${r.col?(' • '+esc(r.col)):''} • كود ${ar(r.i+1)}</div></div>
+  <div class="t2">${r.yr?esc(yrLbl(r.yr)):''}${r.col?(' • '+esc(r.col)):''} • كود ${ar(r.i+1)}</div></div>
   <button class="chip grey" style="border:0;font-family:inherit" onclick="freeCode(${r.i})">تحرير</button>
   <button class="chip grey" style="border:0;font-family:inherit;margin-right:6px" onclick="delReg(${r.i})">حذف</button></div>`).join(''):'<div class="t2">لسه محدش سجل</div>';
  $(brand('الأدمن')+`<h1 style="font-size:22px">المسجلين</h1>
