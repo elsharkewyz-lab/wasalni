@@ -337,7 +337,7 @@ function redraw(){
  else if(v==='direction')direction();
  else if(v==='student')student();
  else if(v==='seats')render();
- else if(v==='done'){const b=mineBooking();b?myTrip(b):student()}
+ else if(v==='done')doneScreen()
  else if(v==='mytrip'){const b=mineBooking();b?myTrip(b):student()}
  else if(v==='login')login();
  else if(v==='profile')profile();
