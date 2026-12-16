@@ -223,6 +223,13 @@ function ava(i,letter,sz){const im=(db.photos||{})[i];
 function dirlbl(d){return d==='out'?'رايح':(d==='back'?'جاي':'رايح جاي')}
 function nowStr(){try{return new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
 function brand(role){const staff=(role==='السواق'||role==='الأدمن');
+ const _v=(db.stu!=null)?((db.votes||{})[db.stu]||{}):{};
+ const _nm=staff?'':((_v.n||(db.profile||{}).name||'').trim());
+ if(_nm){
+  return `<div class="top"><div class="brand">${ava(db.stu,(_nm||'•').trim()[0],44)}
+<div><div class="bname" style="font-size:22px">${esc(_nm)}</div><div class="bsub">WASALNI TRAVEL</div></div></div>
+<div style="display:flex;align-items:center;gap:8px"><div class="role">${role}</div></div></div>`;
+ }
  return `<div class="top"><div class="brand"><div class="logo">و</div>
 <div><div class="bname">وصلني</div><div class="bsub">WASALNI TRAVEL</div></div></div>
 <div style="display:flex;align-items:center;gap:8px">${staff?`<span class="chip" style="font-size:13px">${nowStr()}</span>`:''}<div class="role">${role}</div></div></div>`}
@@ -267,8 +274,8 @@ async function sync(force){
     else if(d.k==='a'&&d.i!=null&&d.c!=null){attMap.set(d.c+':'+d.i, d.on?{t:d.t||Date.now()}:null)}
     else if(d.k==='ph'&&d.i!=null&&d.img){db.photos=Object.assign({},db.photos||{});db.photos[+d.i]=d.img;try{localStorage.setItem('wph',JSON.stringify(db.photos))}catch(e){}}
     else if(d.k==='vd'&&d.i!=null){const k=+d.i, tt=d.t||0; if(!vdSet.has(k)||vdSet.get(k)<tt)vdSet.set(k,tt)}
-    else if(d.k==='vun'&&d.i!=null){const k=+d.i, tt=d.t||Date.now(); if(!vdUnSet.has(k)||vdUnSet.get(k)<tt)vdUnSet.set(k,tt)}
-    else if(d.k==='vclr'){vdClrT=Math.max(vdClrT, d.t||Date.now())}
+    else if(d.k==='vun'&&d.i!=null){const k=+d.i, tt=d.t||0; if(!vdUnSet.has(k)||vdUnSet.get(k)<tt)vdUnSet.set(k,tt)}
+    else if(d.k==='vclr'){vdClrT=Math.max(vdClrT, d.t||0)}
     else if(d.k==='dr'&&Array.isArray(d.list))drvList=d.list;
     else if(d.k==='tr'&&Array.isArray(d.list))tripList=d.list;
     else if(d.k==='s'){
@@ -297,19 +304,9 @@ async function sync(force){
   db.regs=regsAll;
   if(attMap.size){const aa=Object.assign({},db.att||{});for(const [k,x] of attMap){if(x)aa[k]=x;else delete aa[k]}db.att=aa}
   if(votes.size){const vv=Object.assign({},db.votes||{});for(const [k,x] of votes){if(!vv[k]||(x.t||0)>=(vv[k].t||0))vv[k]=x}db.votes=vv}
-  {
-    const ops=[];
-    for(const [k,tt] of vdSet)ops.push([tt,'d',k]);
-    for(const [k,tt] of vdUnSet)ops.push([tt,'u',k]);
-    if(vdClrT)ops.push([vdClrT,'c',0]);
-    ops.sort((a,b)=>a[0]-b[0]);
-    for(const [tt,kind,k] of ops){
-      db.vdel=Object.assign({},db.vdel||{});
-      if(kind==='d'){const curt=((db.vdel[k]||{}).t)||0; if(tt>=curt)db.vdel[k]={t:tt}}
-      else if(kind==='u'){const curt=((db.vdel[k]||{}).t)||0; if(tt>=curt)delete db.vdel[k]}
-      else {for(const kk in db.vdel){if((((db.vdel[kk]||{}).t)||0)<=tt)delete db.vdel[kk]}}
-    }
-  }
+  if(vdClr){db.vdel={}}
+  if(vdUnSet.size){db.vdel=Object.assign({},db.vdel||{});[...vdUnSet].forEach(i=>{delete db.vdel[i]})}
+  if(vdSet.size){db.vdel=Object.assign({},db.vdel||{});for(const [k,tt] of vdSet){const cur=db.vdel[k];const curt=(cur&&cur.t)||0;if(tt>=curt)db.vdel[k]={t:tt}}}
   if(db.vdel&&Object.keys(db.vdel).length){
     for(const k in db.vdel){
       const tomb=(db.vdel[k]&&db.vdel[k].t)||0, vt=((db.votes||{})[k]&&db.votes[k].t)||0;
@@ -1158,7 +1155,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.setVote=setVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=52;
+const VER=53;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
