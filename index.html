@@ -826,7 +826,9 @@ function vform(){
   <label style="display:block;margin-top:10px">رقم التليفون</label>
   <input id="vf_ph" type="tel" inputmode="tel" value="${esc(mv.ph||p.phone||'')}" placeholder="01xxxxxxxxx">
   <label style="display:block;margin-top:10px">المحطة</label>
-  <select id="vf_st"><option value="" disabled${cur?'':' selected'}>اختار محطتك</option>${STOPS.map(x=>`<option${cur===x?' selected':''}>${esc(x)}</option>`).join('')}</select>
+  <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+   ${STOPS.map(x=>`<div class="stoptap" onclick="pickStop(this)" data-st="${esc(x)}" style="cursor:pointer;border:1px solid ${cur===x?'#FFC24B':'rgba(255,194,75,.25)'};background:${cur===x?'rgba(255,194,75,.18)':'rgba(255,255,255,.05)'};border-radius:14px;padding:11px 13px"><span class="t1" style="font-size:15px">${esc(x)}</span></div>`).join('')}
+  </div>
  </div>
  <button class="btn" onclick="saveVoteInfo()">تم</button>
  <button class="btn ghost" onclick="vote()">رجوع</button>`);
@@ -869,10 +871,16 @@ function delVote(code){
  send({k:'vd',i:code,t:Date.now()}); sync(true);
  if(view.name==='adminperson')adminVotes(); else adminVotes();
 }
+function pickStop(el){
+ const wrap=el.parentNode;
+ [...wrap.children].forEach(c=>{c.style.border='1px solid rgba(255,194,75,.25)';c.style.background='rgba(255,255,255,.05)'});
+ el.style.border='1px solid #FFC24B'; el.style.background='rgba(255,194,75,.18)';
+ window._st=el.getAttribute('data-st');
+}
 function saveVoteInfo(){
  if(!stuOk()){view={name:'login'};return login()}
  const g=id=>((document.getElementById(id)||{}).value||'').trim();
- const nm=g('vf_name'), ph=g('vf_ph'), st=g('vf_st');
+ const nm=g('vf_name'), ph=g('vf_ph'), st=window._st||'';
  if(!nm)return alert('اكتب اسمك');
  if(!ph)return alert('اكتب رقم التليفون');
  if(!st)return alert('اختار محطتك من القايمة');
@@ -1243,7 +1251,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.setVote=setVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=71;
+const VER=72;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
