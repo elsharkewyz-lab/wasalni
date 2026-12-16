@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="109">
-<!-- ver 109 -->
+<meta name="app-ver" content="110">
+<!-- ver 110 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -599,8 +599,8 @@ function render(){
  const buses=tripBuses(t);
  if(!draft.bus||!buses.some(b=>b.id===draft.bus))draft.bus=(firstFreeBus(t)||buses[0]).id;
  const curBus=draft.bus;
- const busChips=buses.length>1?`<div style="display:flex;gap:8px;overflow-x:auto;margin-top:10px">`+buses.map((b,i)=>{const f=busFree(t,b.id);
-   return `<span class="chip" onclick="pickBus('${b.id}')" style="cursor:pointer;white-space:nowrap;border-color:${b.id===curBus?'#FFC24B':'rgba(255,194,75,.28)'};color:${f?'#FFC24B':'#ff9d9d'}">باص ${ar(i+1)} · ${f?ar(f)+' فاضي':'اكتمل'}</span>`}).join('')+`</div>`:'';
+ const busChips=buses.length>1?`<div style="display:flex;align-items:center;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:2px">`+buses.map((b,i)=>{const f=busFree(t,b.id);
+   return `<span class="chip" onclick="pickBus('${b.id}')" style="flex:0 0 auto;display:inline-flex;align-items:center;padding:9px 13px;line-height:1.4;font-size:13px;cursor:pointer;white-space:nowrap;border-color:${b.id===curBus?'#FFC24B':'rgba(255,194,75,.28)'};color:${f?'#FFC24B':'#ff9d9d'}">باص ${ar(i+1)} · ${f?ar(f)+' فاضي':'اكتمل'}</span>`}).join('')+`</div>`:'';
  const rows=SEATROWS.map((r,ri)=>`<div class="seatrow${ri===0?' front':''}">`+
   (ri===0?`<div class="driver">السواق</div>`:'')+
   r.map(n=>{const b=seatTaken(t.id,curBus,n);
@@ -1511,7 +1511,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=109;
+const VER=110;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
