@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="97">
-<!-- ver 97 -->
+<meta name="app-ver" content="98">
+<!-- ver 98 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -94,6 +94,10 @@ function h32(x){let h=5381;for(let i=0;i<x.length;i++)h=((h*33)^x.charCodeAt(i))
 function normCode(x){return String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'')}
 function codeIndex(x){const n=normCode(x);if(n.length<4)return -1;return PASSH.indexOf(h32(n))}
 function stuOk(){return db.stu!=null&&db.stu>=0&&db.stu<PASSH.length}
+const NAME_ERR='اكتب اسمك ثنائي — كلمتين على الأقل';
+function nameWords(x){return String(x||'').trim().split(/\s+/).filter(w=>w.length>0)}
+function nameOk(x){return nameWords(x).length>=2}
+function nameErrShow(id,show){const e=document.getElementById(id);if(e)e.style.display=show?'block':'none'}
 const YEARS=['الأولى','التانية','التالتة','الرابعة','الخامسة'];
 const COLLEGES=['طب بشري','طب أسنان','صيدلة','تمريض','حاسبات ومعلومات'];
 function profOk(){return !!(db.profile&&db.profile.year&&db.profile.college)}
@@ -564,7 +568,8 @@ function render(){
  <div class="legend"><span><span class="dotl" style="background:rgba(255,194,75,.25);border:1.5px solid #FFC24B"></span>فاضي</span>
  <span><span class="dotl" style="background:#FFC24B"></span>كرسيك</span>
  <span><span class="dotl" style="background:rgba(255,255,255,.15)"></span>محجوز (أول حرف)</span></div>
- <div class="card"><label>اسمك</label><input id="nm" placeholder="اكتب اسمك" value="${esc(draft.name)}" oninput="draft.name=this.value">
+ <div class="card"><label>اسمك</label><input id="nm" placeholder="اكتب اسمك" value="${esc(draft.name)}" oninput="draft.name=this.value;nameErrShow('nm_err',false)">
+ <div id="nm_err" class="small" style="color:#ff9d9d;margin-top:6px;display:none">${NAME_ERR}</div>
  <label style="display:block;margin-top:12px">هتركب من فين؟</label>
  <select id="st" onchange="draft.stop=this.value"><option value="">اختار المحطة</option>
  ${t.stops.map(s=>`<option ${draft.stop===s?'selected':''}>${esc(s)}</option>`).join('')}</select></div>
@@ -587,6 +592,7 @@ async function confirmBook(){
  draft.stop=draft.stop||document.getElementById('st').value;
  if(!draft.seat)return alert('اختار كرسي');
  if(!draft.name)return alert('اكتب اسمك');
+ if(!nameOk(draft.name))return nameErrShow('nm_err',true);
  if(!draft.stop)return alert('اختار المحطة');
  if(seatTaken(t.id,draft.seat))return alert('الكرسي ده اتحجز، اختار تاني');
  const id='b'+Date.now()+Math.random().toString(36).slice(2,6);
@@ -840,7 +846,8 @@ function vote(){
  $(brand('طالب')+`<h1 style="font-size:26px">رايح ولا جاي؟</h1>
  <div style="margin-top:16px;display:flex;flex-direction:column;gap:12px">${btns}</div>
  <div class="card" style="margin-top:14px;display:flex;flex-direction:column;gap:10px">
-  ${prof.name?`<div class="row"><span class="t2">الاسم</span><span class="t1">${esc(prof.name)}</span></div>`:`<div class="row"><span class="t2">الاسم</span><input id="vf_name" placeholder="اكتب اسمك"></div>`}
+  ${(prof.name&&nameOk(prof.name))?`<div class="row"><span class="t2">الاسم</span><span class="t1">${esc(prof.name)}</span></div>`:`<div class="row"><span class="t2">الاسم</span><input id="vf_name" value="${esc(prof.name||'')}" placeholder="اكتب اسمك" oninput="nameErrShow('vf_name_err',false)"></div>
+  <div id="vf_name_err" class="small" style="color:#ff9d9d;margin-top:6px;display:none">${NAME_ERR}</div>`}
   ${prof.phone?`<div class="row"><span class="t2">التليفون</span><span class="t1" dir="ltr">${esc(prof.phone)}</span></div>`:`<div class="row"><span class="t2">التليفون</span><input id="vf_ph" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx"></div>`}
  </div>
  <div style="margin-top:12px">
@@ -949,7 +956,8 @@ function myInfo(){
  $(brand('طالب')+`<h1 style="font-size:24px">البيانات الشخصية</h1>
  <div class="sub">تعدّل اسمك ورقم تليفونك وصورتك — مرة كل ١٤ يوم.</div>
  <div class="card" style="margin-top:14px">
-  <label>الاسم</label><input id="mi_name" value="${esc(nm)}" placeholder="اسمك">
+  <label>الاسم</label><input id="mi_name" value="${esc(nm)}" placeholder="اسمك" oninput="nameErrShow('mi_name_err',false)">
+  <div id="mi_name_err" class="small" style="color:#ff9d9d;margin-top:6px;display:none">${NAME_ERR}</div>
   <label style="display:block;margin-top:10px">رقم التليفون</label>
   <input id="mi_ph" type="tel" inputmode="tel" value="${esc(ph)}" placeholder="01xxxxxxxxx">
  </div>
@@ -985,7 +993,8 @@ function saveMyInfo(){
  if(!canEditNow())return alert('تقدر تغيّر بياناتك '+editLeftTxt());
  const g=id=>((document.getElementById(id)||{}).value||'').trim();
  const nm=g('mi_name'), ph=g('mi_ph');
- if(!nm)return alert('اكتب اسمك');
+ if(!nm){nameErrShow('mi_name_err',false);return alert('اكتب اسمك')}
+ if(!nameOk(nm))return nameErrShow('mi_name_err',true);
  const cy=cycleNow(), old=(db.votes||{})[db.stu]||{};
  db.profile=Object.assign({},db.profile||{},{name:nm,phone:ph});
  try{localStorage.setItem('wprof',JSON.stringify(db.profile))}catch(e){}
@@ -1032,7 +1041,8 @@ function confirmVote(){
  const ph=g('vf_ph')||prof.phone||'';
  const st=window._st||'';
  if(!pd){alert('اختار رحلتك الأول');return}
- if(!nm){alert('اكتب اسمك');return}
+ if(!nm){nameErrShow('vf_name_err',false);alert('اكتب اسمك');return}
+ if(!nameOk(nm)){nameErrShow('vf_name_err',true);return}
  if(!ph){alert('اكتب رقم التليفون');return}
  if(!st){alert('اختار محطتك');return}
  prof.name=nm; prof.phone=ph; db.profile=prof;
@@ -1409,7 +1419,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=97;
+const VER=98;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
