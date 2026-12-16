@@ -793,11 +793,25 @@ function vote(){
  let _pd=window._pendD; if(!_pd){try{_pd=localStorage.getItem('wpend')||''}catch(e){_pd=''}}
  const selD=_pd||(mine?mine.d:'');
  const c=voteCounts();
+ const prof=db.profile||{};
+ const stSel=window._st||'';
+ const stExp=!!window._stExp;
  const btns=VOPTS.map(([d,lbl])=>`<button class="card row" onclick="selVote('${d}')" style="width:100%;text-align:right;font-family:inherit;cursor:pointer;border-color:${selD===d?'#FFC24B':'rgba(255,194,75,.28)'};background:${selD===d?'rgba(255,194,75,.18)':'rgba(255,255,255,.06)'}">
   <span class="t1" style="font-size:18px">${lbl}</span>
   <span class="chip">${ar(c[d])} صوت</span></button>`).join('');
  $(brand('طالب')+`<h1 style="font-size:26px">رايح ولا جاي؟</h1>
  <div style="margin-top:16px;display:flex;flex-direction:column;gap:12px">${btns}</div>
+ <div class="card" style="margin-top:14px;display:flex;flex-direction:column;gap:10px">
+  ${prof.name?`<div class="row"><span class="t2">الاسم</span><span class="t1">${esc(prof.name)}</span></div>`:`<div class="row"><span class="t2">الاسم</span><input id="vf_name" placeholder="اكتب اسمك"></div>`}
+  ${prof.phone?`<div class="row"><span class="t2">التليفون</span><span class="t1" dir="ltr">${esc(prof.phone)}</span></div>`:`<div class="row"><span class="t2">التليفون</span><input id="vf_ph" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx"></div>`}
+ </div>
+ <div style="margin-top:12px">
+  <div onclick="toggleStop()" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid rgba(255,194,75,.28);background:rgba(255,255,255,.05);border-radius:14px;padding:12px 14px">
+   <span class="t1" style="font-size:16px">${stSel?esc(stSel):'المحطة'}</span>
+   <span style="color:#FFC24B;font-size:17px">${stSel?'✓':'⌄'}</span>
+  </div>
+  ${stExp?`<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">${STOPS.map(x=>`<div class="stoptap" onclick="chooseStop(this)" data-st="${esc(x)}" style="cursor:pointer;border:1px solid rgba(255,194,75,.25);background:rgba(255,255,255,.05);border-radius:12px;padding:9px 12px"><span class="t1" style="font-size:14px">${esc(x)}</span></div>`).join('')}</div>`:''}
+ </div>
  <button class="btn" onclick="confirmVote()" style="margin-top:16px">تم</button>
  <button class="btn ghost" onclick="go('home')">رجوع</button>
  <div style="display:flex;justify-content:flex-start;margin-top:16px">
@@ -865,10 +879,11 @@ function doneScreen(){
  <div style="width:88px;height:88px;border-radius:50%;background:rgba(53,211,143,.14);border:2px solid #35D38F;display:flex;align-items:center;justify-content:center;font-size:46px;margin:0 auto;color:#35D38F">✓</div>
  <h1 style="margin-top:16px;font-size:26px">تم التسجيل بنجاح</h1>
  <div class="sub">${vlabel(mv.d||'both')}</div></div>
- ${(mv.n||mv.ph)?`<div class="card" style="margin-top:18px">
-  ${mv.n?`<div class="row"><span class="t2">الاسم</span><span class="t1">${esc(mv.n)}</span></div>`:''}
-  ${mv.ph?`<div class="row" style="margin-top:10px"><span class="t2">التليفون</span><span class="t1">${esc(mv.ph)}</span></div>`:''}
- </div>`:''}
+ <div class="card" style="margin-top:18px">
+  <div class="row"><span class="t2">الاسم</span><span class="t1">${esc(mv.n||'')}</span></div>
+  <div class="row" style="margin-top:10px"><span class="t2">التليفون</span><span class="t1" dir="ltr">${esc(mv.ph||'')}</span></div>
+  <div class="row" style="margin-top:10px"><span class="t2">المحطة</span><span class="t1">${esc(mv.st||'')}</span></div>
+ </div>
  <button class="btn" onclick="go('home')">الرئيسية</button>`);
 }
 function EDIT_MS(){return 14*24*60*60*1000}
@@ -954,6 +969,15 @@ function selVote(d){
  window._pendD=d; try{localStorage.setItem('wpend',d)}catch(e){}
  vote();
 }
+function toggleStop(){
+ window._stExp=!window._stExp;
+ vote();
+}
+function chooseStop(el){
+ window._st=(el&&el.getAttribute('data-st'))||'';
+ window._stExp=false;
+ vote();
+}
 function confirmVote(){
  if(!stuOk()){view={name:'login'};return login()}
  const cy=cycleNow(), cur=(db.votes||{})[db.stu]||{};
@@ -963,14 +987,25 @@ function confirmVote(){
  }
  let pd=window._pendD; if(!pd){try{pd=localStorage.getItem('wpend')||''}catch(e){pd=''}}
  if(!pd)pd=(cur.d||'');
+ const g=id=>((document.getElementById(id)||{}).value||'').trim();
+ const prof=Object.assign({},db.profile||{});
+ const nm=g('vf_name')||prof.name||'';
+ const ph=g('vf_ph')||prof.phone||'';
+ const st=window._st||'';
  if(!pd){alert('اختار رحلتك الأول');return}
- const rec={d:pd,t:Date.now(),n:((db.profile||{}).name||''),ph:((db.profile||{}).phone||''),st:'',c:cy};
+ if(!nm){alert('اكتب اسمك');return}
+ if(!ph){alert('اكتب رقم التليفون');return}
+ if(!st){alert('اختار محطتك');return}
+ prof.name=nm; prof.phone=ph; db.profile=prof;
+ try{localStorage.setItem('wprof',JSON.stringify(prof))}catch(e){}
+ const rec={d:pd,t:Date.now(),n:nm,ph:ph,st:st,c:cy};
  db.votes=Object.assign({},db.votes||{}); db.votes[db.stu]=rec;
  if(db.vdel)delete db.vdel[db.stu];
  const img=(db.photos||{})[db.stu]||'';
  save();
- send({k:'v',i:db.stu,d:rec.d,t:rec.t,n:rec.n,ph:rec.ph,st:'',c:cy,img:img});
+ send({k:'v',i:db.stu,d:rec.d,t:rec.t,n:nm,ph:ph,st:st,c:cy,img:img});
  try{localStorage.removeItem('wpend')}catch(e){} window._pendD=null;
+ window._st=''; window._stExp=false;
  sync(true); doneScreen();
 }
 function appCounts(){
@@ -1232,7 +1267,7 @@ function go(v){
 window.go=go;window.pick=pick;window.confirmBook=confirmBook;window.seats=seats;
 window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
-window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
+window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
 const VER=82;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
