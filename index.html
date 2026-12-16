@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="157">
-<!-- ver 157 -->
+<meta name="app-ver" content="158">
+<!-- ver 158 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -510,6 +510,7 @@ async function publish(obj){
  return false;
 }
 async function send(obj){
+ if(window._authDead&&obj&&(obj.k==='b'||obj.k==='c'||obj.k==='v'))return false;   /* dead session: never queue a write that would land later */
  if(obj&&obj.k==='b'&&(db.cancelled||[]).indexOf(obj.id)>=0)return true;
  if(await publish(obj))return true;
  if(['b','c','v'].indexOf(obj&&obj.k)<0)return false;   /* nothing to retry: this kind has no server path */
@@ -519,7 +520,7 @@ async function flushOutbox(){
  if(window._authDead)return;
  if(window._flushing)return;                       /* one flush at a time: an event is published once */
  window._flushing=1;
- let rest=[];
+ const resolved=new Set();
  try{
   const cxl=new Set(db.cancelled||[]);
   const q=(db.outbox||[]).slice().filter(ev=>!(ev&&ev.k==='b'&&cxl.has(ev.id)));
@@ -529,14 +530,15 @@ async function flushOutbox(){
    window._lastReject=false;
    let ok=false;
    try{ ok=await publish(ev) }catch(e){ ok=false }
-   if(ok)continue;
-   if(window._lastReject)continue;                /* the server said no: never retry it */
-   if(window._authDead)continue;                  /* dead session: drop, it would book later */
-   if(['b','c','v'].indexOf(ev.k)<0)continue;     /* no server path: drop */
-   rest.push(ev);
+   if(ok){resolved.add(ev);continue}
+   if(window._lastReject){resolved.add(ev);continue}       /* the server said no: never retry */
+   if(window._authDead){resolved.add(ev);continue}         /* dead session: never retry */
+   if(['b','c','v'].indexOf(ev.k)<0){resolved.add(ev);continue}
+   /* otherwise keep it for the next flush */
   }
  }finally{
-  db.outbox=rest; save(); window._flushing=0;
+  db.outbox=(db.outbox||[]).filter(ev=>!resolved.has(ev));   /* keep anything queued while we were working */
+  save(); window._flushing=0;
  }
 }
 function pending(){return (db.outbox||[]).length}
@@ -1836,7 +1838,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=157;
+const VER=158;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1863,7 +1865,7 @@ function checkVer(){
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
- const SWV='157';
+ const SWV='158';
  try{
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     const ping=()=>{try{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({ver:SWV})}catch(e){}};
