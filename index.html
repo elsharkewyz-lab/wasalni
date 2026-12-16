@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="88">
-<!-- ver 88 -->
+<meta name="app-ver" content="89">
+<!-- ver 89 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -290,7 +290,8 @@ async function sync(force){
     else if(d.k==='f'&&d.i!=null)freed.add(+d.i);
     else if(d.k==='x'&&d.i!=null){del.add(+d.i);freed.add(+d.i);}
     else if(d.k==='v'&&d.i!=null){votes.set(+d.i,{d:d.d,t:d.t||0,n:d.n||'',ph:d.ph||'',st:d.st||'',c:d.c,e:d.e||0});if(d.img){db.photos=Object.assign({},db.photos||{});db.photos[+d.i]=d.img;try{localStorage.setItem('wph',JSON.stringify(db.photos))}catch(e){}}}
-    else if(d.k==='a'&&d.i!=null&&d.c!=null){attMap.set(d.c+':'+d.i, d.on?{t:d.t||Date.now()}:null)}
+    else if(d.k==='a'&&d.i!=null&&d.c!=null){attMap.set(d.c+':'+d.i, d.on?{t:d.t||Date.now()}:null);
+      const kk=+d.i, tt=d.t||Date.now(); attNew.set(kk, d.on?{v:'yes',c:d.c||0,t:tt}:{del:true,t:tt})}
     else if(d.k==='op'&&d.i!=null){const k=+d.i, tt=d.t||0, prev=opMap.get(k);
       opMap.set(k,{n:Math.max(d.n||0,(prev&&prev.n)||0),first:Math.min((prev&&prev.first)||tt,tt),last:Math.max((prev&&prev.last)||0,tt),st:(tt>=((prev&&prev.last)||0))?!!d.st:!!(prev&&prev.st)})}
     else if(d.k==='att'&&d.i!=null){const k=+d.i, tt=d.t||0; const prev=attNew.get(k); if(!prev||tt>=(prev.t||0)) attNew.set(k, d.v?{v:d.v,c:d.c||0,t:tt}:{del:true,t:tt})}
@@ -656,13 +657,8 @@ function checkPass(role){
  } else alert('الباسوورد غلط');
 }
 function staffOut(){ db.auth=''; try{localStorage.removeItem('wauth')}catch(e){} go('home') }
-function attKey(code,cy){return cy+':'+code}
-function attOn(code,cy){return !!(db.att||{})[attKey(code,cy)]}
-function setAtt(code,on){
- const cy=cycleNow(); db.att=Object.assign({},db.att||{});
- if(on)db.att[attKey(code,cy)]={t:Date.now()}; else delete db.att[attKey(code,cy)];
- save(); send({k:'a',i:code,c:cy,on:on?1:0}); sync(true);
-}
+function attState(code,cy){const a=(db.att||{})[code];return (a&&a.c===cy)?(a.v||''):''}
+function attOn(code,cy){return attState(code,cy)==='yes'}
 function cycleStudents(){
  const cy=cycleNow(),out=[];
  for(const k in (db.votes||{})){const v=db.votes[k]||{};if(v.c!==cy)continue;if(isDel(+k))continue;out.push(Object.assign({i:+k},v))}
@@ -1074,7 +1070,7 @@ function appPeople(){
    return '<div class="card">'+ks.map(k=>{
      const o=db.opens[k]||{}, v=(db.votes||{})[k]||{}, rg=(db.regs||{})[k]||{};
      const nm=v.n||rg.name||'بدون اسم';
-     return `<div class="li">${ava(+k,(nm||'•').trim()[0],40)}<div style="flex:1"><div class="t1" style="font-size:14px">${esc(nm)}</div>
+     return `<div class="li" onclick="adminPerson(${k},'app')" style="cursor:pointer">${ava(+k,(nm||'•').trim()[0],40)}<div style="flex:1"><div class="t1" style="font-size:14px">${esc(nm)}</div>
      <div class="t2">${ar(o.n||0)} فتحة • آخر فتح ${tsStr(o.last)}</div>
      <div class="t2">${o.st?'منزّل التطبيق':'من المتصفح'}</div></div><span class="chip">كود ${ar((+k)+1)}</span></div>`}).join('')+'</div>';
  })()}
@@ -1084,23 +1080,31 @@ function appPeople(){
  ${openRows?`<div class="card">${openRows}</div>`:'<div class="card"><div class="t2">كل اللي فتحوا سجلوا</div></div>'}
  <button class="btn ghost" onclick="go('admin')">رجوع</button>`);
 }
-function adminPerson(code){
+function adminPerson(code,from){
  if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
- const v=(db.votes||{})[code]; if(!v)return adminVotes();
+ const v=(db.votes||{})[code]||null;
  view={name:'adminperson',code:code};
- const cy=cycleNow(), on=attOn(code,cy), ph=v.ph||'', st=v.st||'';
- $(brand('الأدمن')+`<div style="text-align:center;margin-top:10px">${ava(code,(v.n||'•').trim()[0],96)}</div>
- <h1 style="text-align:center;font-size:24px;margin-top:10px">${esc(v.n||'بدون اسم')}</h1>
- <div class="sub" style="text-align:center">${vlabel(v.d||'both')} • دورة ${ar((v.c||0)+1)}</div>
+ const cy=cycleNow(), a=attState(code,cy), o=(db.opens||{})[code]||{}, rg=(db.regs||{})[code]||{};
+ const regd=!!(v&&v.c===cy&&!isDel(code));
+ const nm=(v&&v.n)||rg.name||'بدون اسم';
+ const ph=(v&&v.ph)||'', st=(v&&v.st)||'';
+ const back=from==='app'?'appPeople()':'adminVotes()';
+ $(brand('الأدمن')+`<div style="text-align:center;margin-top:10px">${ava(code,(nm||'•').trim()[0],96)}</div>
+ <h1 style="text-align:center;font-size:24px;margin-top:10px">${esc(nm)}</h1>
+ <div class="sub" style="text-align:center">${regd?vlabel(v.d||'both')+' • دورة '+ar((v.c||0)+1):'مسجلش'}</div>
  <div class="card" style="margin-top:14px">
   <div class="row"><span class="t2">التليفون</span><span class="t1">${ph?`<a href="tel:${esc(ph)}" style="color:#FFC24B;text-decoration:none">${esc(ph)}</a>`:'—'}</span></div>
-  <div class="row" style="margin-top:10px"><span class="t2">المحطة</span><span class="t1">${st?esc(st):'—'}</span></div>
-  <div class="row" style="margin-top:10px"><span class="t2">الحضور</span><span class="chip" style="border-color:${on?'#35D38F':'rgba(255,255,255,.25)'};color:${on?'#35D38F':'#fff'}">${on?'حضر':'لسه'}</span></div>
+  <div class="row" style="margin-top:10px"><span class="t2">المحطة</span><span class="t1">${regd&&st?esc(st):'مسجلش'}</span></div>
+  <div class="row" style="margin-top:10px"><span class="t2">عدد الفتحات</span><span class="t1">${ar(o.n||0)}</span></div>
+  <div class="row" style="margin-top:10px"><span class="t2">آخر فتح</span><span class="t1">${o.last?tsStr(o.last):'—'}</span></div>
+  <div class="row" style="margin-top:10px"><span class="t2">نزّل التطبيق</span><span class="t1">${o.st?'أيوه':'لأ'}</span></div>
+  <div class="row" style="margin-top:10px"><span class="t2">الحضور</span><span class="chip" style="border-color:${a==='yes'?'#35D38F':(a==='no'?'#B4544F':'rgba(255,255,255,.25)')};color:${a==='yes'?'#35D38F':(a==='no'?'#e79b97':'#fff')}">${a==='yes'?'حضر':(a==='no'?'لم يحضر':'لسه')}</span></div>
  </div>
- <button class="btn" onclick="setAtt(${code},${on?'false':'true'});adminPerson(${code})">${on?'إلغاء الحضور':'علّمه حضر'}</button>
+ <button class="btn" onclick="setAtt(${code},${a==='yes'?"''":'true'});adminPerson(${code},${from?`'${from}'`:'null'})">${a==='yes'?'إلغاء الحضور':'علّمه حضر'}</button>
+ <button class="btn ghost" onclick="setAtt(${code},'no');adminPerson(${code},${from?`'${from}'`:'null'})" style="color:#e79b97">علّمه لم يحضر</button>
  <button class="btn ghost" onclick="delPhoto(${code})" style="color:#ff9d9d">احذف الصورة</button>
- <button class="btn ghost" onclick="delVote(${code})" style="color:#ff9d9d">احذف الشخص من التسجيل</button>
- <button class="btn ghost" onclick="adminVotes()">رجوع</button>`);
+ ${v?`<button class="btn ghost" onclick="delVote(${code})" style="color:#ff9d9d">احذف الشخص من التسجيل</button>`:''}
+ <button class="btn ghost" onclick="${back}">رجوع</button>`);
 }
 function delPhoto(code){
  if(db.auth!=='admin')return;
@@ -1117,12 +1121,13 @@ function attBtn(i,av){
  return `<span onclick="event.stopPropagation();setAtt(${i},'yes')" style="cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-width:42px;padding:5px 7px;border-radius:999px;font-size:11px;font-weight:900;border:1px solid ${on?'#35D38F':'rgba(53,211,143,.45)'};background:${on?'#35D38F':'transparent'};color:${on?'#06251a':'#7be8b4'}">حضر</span><span onclick="event.stopPropagation();setAtt(${i},'no')" style="cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-width:52px;padding:5px 7px;border-radius:999px;font-size:11px;font-weight:900;border:1px solid ${off?'#B4544F':'rgba(180,84,79,.5)'};background:${off?'#B4544F':'transparent'};color:${off?'#fff':'#e79b97'}">لم يحضر</span>`;
 }
 function setAtt(i,v){
- if(db.auth!=='admin')return;
+ if(db.auth!=='admin'&&db.auth!=='driver')return;
  const cy=cycleNow(), cur=(db.att||{})[i];
- const same=!!(cur&&cur.c===cy&&cur.v===v);
+ const val=(v===true||v==='yes')?'yes':(v==='no'?'no':'');
+ const same=!!(cur&&cur.c===cy&&cur.v===val);
  db.att=Object.assign({},db.att||{});
- if(same) delete db.att[i];
- else db.att[i]={v:v,c:cy,t:Date.now()};
+ if(!val||same) delete db.att[i];
+ else db.att[i]={v:val,c:cy,t:Date.now()};
  save();
  const rec=db.att[i];
  send({k:'att',i:+i,v:rec?rec.v:'',c:cy,t:rec?rec.t:Date.now()});
@@ -1342,7 +1347,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=88;
+const VER=89;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
