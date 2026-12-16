@@ -90,6 +90,7 @@ const NT='https://ntfy.sh/wasalni-zizo-u4f8nb';
 const SB='https://cfggcplxpkyxfvjcgend.supabase.co';
 const SBA='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNmZ2djcGx4cGt5eGZ2amNnZW5kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MjExMTEsImV4cCI6MjExMjk5NzExMX0.uU-SQmfW0IbdNfR3fUiTMRuXFZDioBO7fkFDeaIncCo';
 let SBADMIN='';   /* kept in memory only, never stored */
+let SBDRIVER='';
 function sbH(extra){return Object.assign({'apikey':SBA,'Authorization':'Bearer '+SBA,'Content-Type':'application/json'},extra||{})}
 async function sbRpc(fn,body){const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:sbH(),body:JSON.stringify(body||{})});const t=await r.text();if(!r.ok)throw new Error(t);return t?JSON.parse(t):null}
 async function sbSel(t,q){const r=await fetch(SB+'/rest/v1/'+t+'?'+q,{headers:sbH()});const x=await r.text();if(!r.ok)throw new Error(x);return x?JSON.parse(x):[]}
@@ -312,7 +313,7 @@ function setArrived(tid,on){
  const t=trip(tid); if(!t)return;
  t.arrived=on?Date.now():0;
  db.trips=db.trips.map(x=>x.id===tid?t:x);
- save(); pubTrips(); redraw();
+ save(); pubTripState(t); redraw();
 }
 function firstFreeSeat(t,bid){for(let n=1;n<=14;n++){if(!seatTaken(t.id,bid,n))return n}return 0}
 function seatTaken(id,bus,seat){
@@ -937,6 +938,13 @@ function driverTrip(id){
 function toggleStart(id){const t=trip(id);t.started=!t.started;save();driverTrip(id)}
 function pubDrivers(){db.drivers=db.drivers||[];save();publish({k:'dr',list:db.drivers});sync(true)}
 function pubTrips(){if(db.auth!=='admin')return;if(!(db.trips||[]).length)return;save();publish({k:'tr',list:db.trips});sync(true)}
+function pubTripState(t){
+ if(!t)return;
+ save();
+ if(SBDRIVER||db.auth==='driver'){sbRpc('driver_apply',{pw:SBDRIVER,kind:'trip_state',payload:{id:t.id,started:!!t.started,arrived:!!t.arrived}}).then(()=>sync(true)).catch(()=>{sync(true)});return}
+ if(SBADMIN){adminDo('trip_upsert',{id:t.id,dir:t.dir||'out',from_:t.from,to_:t.to,time:t.time,price:+t.price||0,driver:t.driver,plate:t.plate,phone:t.phone||'',stops:t.stops||STOPS.slice(),started:!!t.started,arrived:!!t.arrived,buses:t.buses||[],price_set:!!t.priceSet}).then(()=>sync(true));return}
+ publish({k:'tr',list:db.trips});
+}
 function drvById(id){return (db.drivers||[]).find(d=>d.id===id)}
 function drivers(){
  if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
