@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="120">
-<!-- ver 120 -->
+<meta name="app-ver" content="121">
+<!-- ver 121 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -327,7 +327,7 @@ function priceFor(t){if(t&&t.priceSet&&+t.price)return +t.price;const hasOpp=min
 /* ---------- sync over ntfy ---------- */
 let CUR=0; try{CUR=+(localStorage.getItem('wasalni_cur')||0)||0}catch(e){}
 function setCur(t){const v=+t||0;if(v>CUR){CUR=v;try{localStorage.setItem('wasalni_cur',String(CUR))}catch(e){}}}
-let LINK='down', LINKT=0;
+let LINK='down', LINKT=0, FULLTRIED=false;
 function linkTxt(){return LINK==='live'?'متصل':(LINK==='poll'?'متصل • تحديث كل شوية':'مش قادر أوصل بالسيرفر — بحاول تاني')}
 function linkOk(){LINK='live';LINKT=Date.now();redraw()}
 function linkBad(){if(LINK!=='down'){LINK='down';LINKT=Date.now();redraw()}}
@@ -336,8 +336,9 @@ async function sync(force,evsIn){
  try{
   if(pending()) await flushOutbox();
   let evs=evsIn;
+  const bootstrap=!evsIn&&!CUR;
   if(!evs){
-   const since=CUR?Math.max(0,Math.floor(CUR/1000)-2):'all';
+   const since=CUR?Math.max(0,Math.floor(CUR/1000)-2):(FULLTRIED?'all':Math.floor(Date.now()/1000)-86400);
    const r=await fetch(NT+'/json?poll=1&since='+since,{cache:'no-store'});
    if(r.status===429)throw new Error('429');
    const txt=await r.text();
@@ -442,6 +443,7 @@ async function sync(force,evsIn){
   }
   if(drvList)db.drivers=drvList.map(x=>({id:x.id,name:x.name||'',phone:x.phone||'',plate:x.plate||''}));
   if(tripList&&tripList.length)db.trips=tripList.map(t=>Object.assign({},t,{stops:(t.stops&&t.stops.length)?t.stops:STOPS.slice()}));
+  if(bootstrap&&!FULLTRIED&&!(db.trips&&db.trips.length)){FULLTRIED=true;CUR=0;try{localStorage.removeItem('wasalni_cur')}catch(e){}return sync(true)}
   SYNC=true; LASTSYNC=Date.now(); LINK='live'; try{ensureBoth(true)}catch(e){} save();
   const missB=db.bookings.some(b=>!remote.has(b.id));
   const missU=[...usedAll].some(i=>!used.has(i));
@@ -1552,7 +1554,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=120;
+const VER=121;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1579,7 +1581,7 @@ function checkVer(){
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
- const SWV='120';
+ const SWV='121';
  try{
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     const ping=()=>{try{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({ver:SWV})}catch(e){}};
