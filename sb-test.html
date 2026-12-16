@@ -508,8 +508,27 @@ async function sync(force,evsIn){
   redraw();
  }catch(e){SYNC=false;linkBad()}
 }
+async function adminRoute(obj){
+ if(!SBADMIN||!obj)return false;
+ const k=obj.k;
+ if(k==='b'){await adminDo('booking_upsert',{id:obj.id,trip_id:obj.tripId,bus:obj.bus||'',seat:obj.seat,seats:obj.seats||1,name:obj.name||'',stop:obj.stop||'',paid:obj.paid||0,yr:obj.yr||'',col:obj.col||'',ri:obj.ri});return true}
+ if(k==='c'){await adminDo('booking_del',{id:obj.id});return true}
+ if(k==='v'){await adminDo('vote_upsert',{i:obj.i,d:obj.d,t:obj.t||Date.now(),n:obj.n||'',ph:obj.ph||'',st:obj.st||'',c:obj.c||0,e:obj.e||Date.now(),img:obj.img||null,del:false});return true}
+ if(k==='vd'){await adminDo('vote_del',{i:obj.i});return true}
+ if(k==='att'){await adminDo('att_set',{code:obj.i,d:obj.d,v:obj.v||'',n:obj.n||'',st:obj.st||''});return true}
+ if(k==='ro'){await adminDo('state_set',{k:'regOpen',v:{on:!!obj.on,t:obj.t||Date.now()}});return true}
+ if(k==='cy'){await adminDo('state_set',{k:'cycle',v:{n:obj.n||0,t:obj.t||Date.now()}});return true}
+ if(k==='apd'){await adminDo('app_del',{id:obj.id});return true}
+ if(k==='tr'){
+  const keep=new Set((obj.list||[]).map(t=>t.id));
+  for(const t of (obj.list||[])) await adminDo('trip_upsert',{id:t.id,dir:t.dir||'out',from_:t.from||'فاقوس',to_:t.to||'جامعة الزقازيق الأهلية',time:t.time||'',price:+t.price||0,driver:t.driver||'',plate:t.plate||'',phone:t.phone||'',stops:t.stops||STOPS.slice(),started:!!t.started,arrived:!!t.arrived,buses:t.buses||[],price_set:!!t.priceSet});
+  return true;
+ }
+ return false;
+}
 async function publish(obj){
  try{
+  if(SBADMIN&&await adminRoute(obj))return true;
   if(obj&&obj.k==='v'&&!SBADMIN){
    const r=await sbRpc('student_register',{p_code:obj.i,p_name:obj.n||'',p_phone:obj.ph||'',p_station:obj.st||'',p_dir:obj.d||'both',p_cycle:obj.c||0});
    if(r&&r.ok)return true;
