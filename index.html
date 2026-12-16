@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="106">
-<!-- ver 106 -->
+<meta name="app-ver" content="107">
+<!-- ver 107 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -266,6 +266,20 @@ function tripTaken(t){return (db.bookings||[]).filter(b=>b.tripId===t.id).reduce
 function tripSeats(t){return tripBuses(t).length*14}
 function tripFree(t){return Math.max(0,tripSeats(t)-tripTaken(t))}
 function firstFreeBus(t){return tripBuses(t).find(b=>busFree(t,b.id)>0)||null}
+function arrivedBanner(t){
+ if(!t||!t.arrived)return '';
+ return `<div class="card" style="border-color:rgba(53,211,143,.55);background:rgba(53,211,143,.12);display:flex;align-items:center;gap:10px">
+  <span style="width:34px;height:34px;border-radius:50%;background:rgba(53,211,143,.2);border:2px solid #35D38F;display:flex;align-items:center;justify-content:center;color:#35D38F;font-weight:900">✓</span>
+  <div><div class="t1" style="font-size:16px;color:#7be8b4">الباص وصل</div>
+  <div class="t2">${esc(t.driver||'السواق')}${t.plate?' • '+esc(t.plate):''}${t.arrived?' • '+tsStr(t.arrived):''}</div></div></div>`;
+}
+function setArrived(tid,on){
+ if(db.auth!=='driver'&&db.auth!=='admin')return;
+ const t=trip(tid); if(!t)return;
+ t.arrived=on?Date.now():0;
+ db.trips=db.trips.map(x=>x.id===tid?t:x);
+ save(); pubTrips(); redraw();
+}
 function firstFreeSeat(t,bid){for(let n=1;n<=14;n++){if(!seatTaken(t.id,bid,n))return n}return 0}
 function seatTaken(id,bus,seat){
  if(seat===undefined){seat=bus;const t=trip(id);bus=(tripBuses(t)[0]||{}).id}
@@ -590,7 +604,7 @@ function render(){
     const cls='seat'+(b?(isMine?' mine':' taken'):'')+(draft.seat===n&&!b?' mine':'');
     const txt=b?(b.name||'•').trim()[0]:ar(n);
     return `<button class="${cls}" ${b?'disabled':''} onclick="pick(${n})">${esc(txt)}</button>`}).join('')+`</div>`).join('');
- $(brand('اختيار الكرسي')+`<div class="row"><h1 style="font-size:22px">${esc(t.time)}</h1><span class="chip">${ar(tripFree(t))} فاضي</span></div>
+ $(brand('اختيار الكرسي')+`${arrivedBanner(t)}<div class="row" style="margin-top:10px"><h1 style="font-size:22px">${esc(t.time)}</h1><span class="chip">${ar(tripFree(t))} فاضي</span></div>
  ${busChips}
  <div class="bus">${rows}</div>
  <div class="legend"><span><span class="dotl" style="background:rgba(255,194,75,.25);border:1.5px solid #FFC24B"></span>فاضي</span>
@@ -733,6 +747,12 @@ function driver(){
  <div class="sub">دورة ${ar(cy+1)} — سجّل حضور الطلبة محطة محطة</div>
  <div class="card row" style="margin-top:12px"><div><div class="t2">إجمالي حضر</div><div class="t1" style="font-size:22px">${ar(pres)} من ${ar(sts.length)}</div></div></div>
  ${cards||'<div class="card"><div class="t2">مفيش حد سجل في الدورة دي لسه</div></div>'}
+ <h2>الوصول</h2>
+ ${(db.trips||[]).map(t=>`<div class="card" style="margin-top:10px">
+   <div class="row"><div><div class="t1" style="font-size:15px">${esc(t.time||'')}</div>
+   <div class="t2">${esc(t.from||'')} ← ${esc(t.to||'')}${t.arrived?' • وصل '+tsStr(t.arrived):''}</div></div>
+   ${t.arrived?'<span class="chip" style="border-color:rgba(53,211,143,.5);color:#7be8b4">وصل</span>':''}</div>
+   <button class="btn${t.arrived?' ghost':''}" onclick="setArrived('${t.id}',${t.arrived?'false':'true'})" style="margin-top:10px${t.arrived?';color:#ff9d9d':''}">${t.arrived?'إلغاء الوصول':'وصلت ✓'}</button></div>`).join('')||'<div class="card"><div class="t2">مفيش رحلات</div></div>'}
  <button class="btn ghost" onclick="go('home')">رجوع</button>`);
 }
 function driverStop(i){
@@ -768,6 +788,8 @@ function driverTrip(id){
    <div class="t2" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px">${p.length?p.map(x=>`<span style="display:inline-flex;align-items:center;gap:6px">${ava(x.ri,(x.name||'•').trim()[0],22)}<span>${esc(x.name)} (كرسي ${ar(x.seat)})${x.yr?(' • سنة '+ar(x.yr)):''}${x.col?(' '+esc(x.col)):''}</span></span>`).join(''):'مفيش حد'}</div></div>
    <span class="chip">${ar(p.length)}</span></div></div>`}).join('');
  $(brand('السواق')+`<h1 style="font-size:22px">${esc(t.time)}</h1>
+ ${arrivedBanner(t)}
+ ${t.arrived?`<button class="btn ghost" onclick="setArrived('${t.id}',false)" style="color:#ff9d9d;margin-top:8px">إلغاء الوصول</button>`:`<button class="btn ghost" onclick="setArrived('${t.id}',true)" style="margin-top:8px">تسجيل الوصول</button>`}
  <div class="row" style="margin-top:14px;gap:10px">
   <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900;color:var(--gold)">${ar(tripTaken(t))}</div><div class="t2">حاجز</div></div>
   <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(tripFree(t))}</div><div class="t2">فاضي</div></div>
@@ -1485,7 +1507,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=106;
+const VER=107;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
