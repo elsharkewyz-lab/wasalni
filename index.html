@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="96">
-<!-- ver 96 -->
+<meta name="app-ver" content="97">
+<!-- ver 97 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -306,6 +306,8 @@ async function sync(force){
     else if(d.k==='dr'&&Array.isArray(d.list))drvList=d.list;
     else if(d.k==='tr'&&Array.isArray(d.list))tripList=d.list;
     else if(d.k==='s'){
+      if(d.ro){const tt=d.ro.t||0; if(!roRec||tt>=(roRec.t||0))roRec={on:!!d.ro.on,t:tt}}
+      if(d.cy){const tt=d.cy.t||0; if(!cyRec||tt>=(cyRec.t||0))cyRec={n:+d.cy.n||0,t:tt}}
       (d.u||[]).forEach(i=>used.add(+i));
       (d.v||[]).forEach(o=>{if(o&&o.i!=null)votes.set(+o.i,{d:o.d,t:o.t||0,n:o.n||'',ph:o.ph||'',st:o.st||'',c:o.c})});
       if(Array.isArray(d.dr))drvList=d.dr;
@@ -369,7 +371,7 @@ async function sync(force){
   const missR=Object.keys(regsAll).some(k=>!regs.has(+k));
   const missX=[...delAll].some(i=>!del.has(i));
   if(missB||missU||missC||missF||missR||missX)
-   publish({k:'s',b:db.bookings,c:db.cancelled,u:db.usedPw,f:db.freed,x:db.regDel,r:Object.keys(regsAll).map(k=>Object.assign({i:+k},regsAll[k])),dr:db.drivers,tr:db.trips,v:Object.keys(db.votes||{}).map(k=>Object.assign({i:+k},db.votes[k]))});
+   publish({k:'s',b:db.bookings,c:db.cancelled,u:db.usedPw,f:db.freed,x:db.regDel,r:Object.keys(regsAll).map(k=>Object.assign({i:+k},regsAll[k])),dr:db.drivers,tr:db.trips,v:Object.keys(db.votes||{}).map(k=>Object.assign({i:+k},db.votes[k])),ro:db.regOpen||null,cy:db.cycle||null});
   redraw();
  }catch(e){SYNC=false}
 }
@@ -1407,7 +1409,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=96;
+const VER=97;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
