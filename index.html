@@ -396,9 +396,13 @@ function redraw(){
 
 /* ---------- screens ---------- */
 function home(){
+ const _v=(db.stu!=null)?((db.votes||{})[db.stu]||{}):{};
+ const _nm=(_v.n||(db.profile||{}).name||'').trim();
  $(`<div class="center" style="text-align:center">
- <div class="logo" style="width:96px;height:96px;border-radius:28px;font-size:52px;margin:0 auto">و</div>
- <div style="font-size:40px;font-weight:900;margin-top:16px">وصلني</div>
+ ${_nm?`<div style="margin:0 auto;display:flex;justify-content:center">${ava(db.stu,(_nm||'•').trim()[0],96)}</div>
+ <div style="font-size:34px;font-weight:900;margin-top:16px">${esc(_nm)}</div>`
+ :`<div class="logo" style="width:96px;height:96px;border-radius:28px;font-size:52px;margin:0 auto">و</div>
+ <div style="font-size:40px;font-weight:900;margin-top:16px">وصلني</div>`}
  <div class="bsub" style="font-size:15px;margin-top:6px">WASALNI TRAVEL</div>
  <div class="sub" style="margin-top:10px">رحلات جامعة الزقازيق الأهلية</div>
  <div class="small" style="opacity:.45;margin-top:6px">نسخة ${ar(VER)}</div>
@@ -1173,7 +1177,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.setVote=setVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=54;
+const VER=55;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
