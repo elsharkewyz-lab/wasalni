@@ -807,8 +807,7 @@ function vote(){
  </div>
  <div style="margin-top:12px">
   <div onclick="toggleStop()" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid rgba(255,194,75,.28);background:rgba(255,255,255,.05);border-radius:14px;padding:12px 14px">
-   <span class="t1" style="font-size:16px">${stSel?esc(stSel):'المحطة'}</span>
-   <span style="color:#FFC24B;font-size:17px">${stSel?'✓':'⌄'}</span>
+   ${stSel?`<span class="t2" style="font-size:14px">المحطة</span><span style="display:flex;align-items:center;gap:8px;min-width:0"><span class="t1" style="font-size:16px;color:#FFC24B;text-align:left">${esc(stSel)}</span><span style="color:#FFC24B;font-size:17px">✓</span></span>`:`<span class="t1" style="font-size:16px">المحطة</span><span style="color:#FFC24B;font-size:17px">⌄</span>`}
   </div>
   ${stExp?`<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">${STOPS.map(x=>`<div class="stoptap" onclick="chooseStop(this)" data-st="${esc(x)}" style="cursor:pointer;border:1px solid rgba(255,194,75,.25);background:rgba(255,255,255,.05);border-radius:12px;padding:9px 12px"><span class="t1" style="font-size:14px">${esc(x)}</span></div>`).join('')}</div>`:''}
  </div>
@@ -1269,7 +1268,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=83;
+const VER=84;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
