@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="127">
-<!-- ver 127 -->
+<meta name="app-ver" content="128">
+<!-- ver 128 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -1186,7 +1186,7 @@ async function confirmVote(){
 function tsStr(t){if(!t)return '';try{const d=new Date(t);return d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})+' • '+d.toLocaleDateString('ar-EG',{day:'numeric',month:'numeric'})}catch(e){return ''}}
 function appCounts(){
  const used=(db.usedPw||[]).length;
- let all=0; for(const k in (db.votes||{})){const v=db.votes[k]||{};if(v.c===cycleNow()&&!isDel(+k))all++}
+ let all=0; for(const k in (db.votes||{})){if(!isDel(+k))all++}
  const c=voteCounts();
  const oks=Object.keys(db.opens||{}).filter(k=>((db.opens[k]||{}).n||0)>0);
  const total=oks.reduce((s,k)=>s+(((db.opens[k]||{}).n)||0),0);
@@ -1394,7 +1394,7 @@ function adminVotes(){
  ${(function(){
    const all=Object.keys(db.votes||{}).map(k=>Object.assign({i:+k},db.votes[k])).filter(v=>v.c===cy&&!isDel(v.i)).sort((a,b)=>(b.t||0)-(a.t||0));
    if(!all.length)return `<h2>الحضور</h2><div class="card"><div class="t2">مفيش حد مسجل في الدورة دي</div></div>`;
-   const attOf=i=>{const a=attRec(i);return (a&&a.v)?a.v:''};
+   const attOf=i=>attOn(i,cy)?'yes':((attRec(i)||{}).v==='no'?'no':'');
    const shown=window._attShow?all:all.filter(v=>attOf(v.i)!=='yes');
    const yes=all.filter(v=>attOf(v.i)==='yes').length;
    const left=all.length-yes;
@@ -1480,8 +1480,8 @@ function admin(){
  $(brand('الأدمن')+`<div class="card" onclick="adminApps()" style="margin-bottom:10px;cursor:pointer;border-color:rgba(255,194,75,.5)"><div class="row"><div><div class="t1">جديد على التطبيق</div><div class="t2">مين فتح التطبيق ومين وسطّبه — اضغط للتفاصيل</div></div><span class="price">${ar(unseenApps())}</span></div></div>
  <div class="card" onclick="appPeople()" style="margin-bottom:10px;cursor:pointer"><div class="row"><div><div class="t1">التطبيق</div><div class="t2">مين نزّله ومين سجّل — اضغط للتفاصيل</div></div><span class="price">${ar(appCounts().used)}</span></div>
  <div class="divider"></div>
- <div class="row"><span class="t2">فتحوا التطبيق</span><span class="t1">${ar(appCounts().used)}</span></div>
- <div class="row" style="margin-top:8px"><span class="t2">سجّلوا بياناتهم</span><span class="t1">${ar(appCounts().all)}</span></div>
+ <div class="row"><span class="t2">فتحوا التطبيق (أجهزة)</span><span class="t1">${ar(appCounts().openers)}</span></div>
+ <div class="row" style="margin-top:8px"><span class="t2">سجّلوا بياناتهم (كل الدورات)</span><span class="t1">${ar(appCounts().all)}</span></div>
  <div class="row" style="margin-top:8px"><span class="t2">الدورة الحالية</span><span class="t1">${ar(appCounts().cyc)}</span></div></div>
  <button class="card" onclick="go('adminregs')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer"><div class="row">
   <div><div class="t1">المسجلين</div><div class="t2">مين سجل وكام واحد</div></div>
@@ -1624,7 +1624,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=127;
+const VER=128;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1651,7 +1651,7 @@ function checkVer(){
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
- const SWV='127';
+ const SWV='128';
  try{
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     const ping=()=>{try{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({ver:SWV})}catch(e){}};
