@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="98">
-<!-- ver 98 -->
+<meta name="app-ver" content="99">
+<!-- ver 99 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -848,7 +848,7 @@ function vote(){
  <div class="card" style="margin-top:14px;display:flex;flex-direction:column;gap:10px">
   ${(prof.name&&nameOk(prof.name))?`<div class="row"><span class="t2">الاسم</span><span class="t1">${esc(prof.name)}</span></div>`:`<div class="row"><span class="t2">الاسم</span><input id="vf_name" value="${esc(prof.name||'')}" placeholder="اكتب اسمك" oninput="nameErrShow('vf_name_err',false)"></div>
   <div id="vf_name_err" class="small" style="color:#ff9d9d;margin-top:6px;display:none">${NAME_ERR}</div>`}
-  ${prof.phone?`<div class="row"><span class="t2">التليفون</span><span class="t1" dir="ltr">${esc(prof.phone)}</span></div>`:`<div class="row"><span class="t2">التليفون</span><input id="vf_ph" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx"></div>`}
+  ${prof.phone?`<div class="row"><span class="t2">التليفون</span><span class="t1" dir="ltr">${esc(prof.phone)}</span></div>`:`<div class="row"><span class="t2">التليفون</span><input id="vf_ph" inputmode="tel" dir="ltr" value="${esc(window._vfPh!=null?window._vfPh:(prof.phone||''))}" placeholder="01xxxxxxxxx" oninput="window._vfPh=this.value"></div>`}
  </div>
  <div style="margin-top:12px">
   <div onclick="toggleStop()" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid rgba(255,194,75,.28);background:rgba(255,255,255,.05);border-radius:14px;padding:12px 14px">
@@ -1053,7 +1053,7 @@ function confirmVote(){
  const img=(db.photos||{})[db.stu]||'';
  save();
  send({k:'v',i:db.stu,d:rec.d,t:rec.t,n:nm,ph:ph,st:st,c:cy,img:img});
- try{localStorage.removeItem('wpend')}catch(e){} window._pendD=null;
+ try{localStorage.removeItem('wpend')}catch(e){} window._pendD=null; window._vfName=null; window._vfPh=null;
  window._st=''; window._stExp=false;
  sync(true); doneScreen();
 }
@@ -1419,7 +1419,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=98;
+const VER=99;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
