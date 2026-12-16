@@ -252,7 +252,7 @@ async function sync(force){
   const evs=txt.split('\n').filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(x=>x&&x.event==='message');
   const map=new Map(), cancel=new Set(), used=new Set(), remote=new Set(), regs=new Map(), freed=new Set(), del=new Set();
   let drvList=null, tripList=null;
-  const votes=new Map(), attMap=new Map();
+  const votes=new Map(), attMap=new Map(), vdSet=new Set();
   for(const e of evs){
     let d;try{d=JSON.parse(e.message)}catch(_){continue}
     if(!d||!d.k)continue;
@@ -265,6 +265,8 @@ async function sync(force){
     else if(d.k==='x'&&d.i!=null){del.add(+d.i);freed.add(+d.i);}
     else if(d.k==='v'&&d.i!=null)votes.set(+d.i,{d:d.d,t:d.t||0,n:d.n||'',ph:d.ph||'',st:d.st||'',c:d.c});
     else if(d.k==='a'&&d.i!=null&&d.c!=null){attMap.set(d.c+':'+d.i, d.on?{t:d.t||Date.now()}:null)}
+    else if(d.k==='ph'&&d.i!=null&&d.img){db.photos=Object.assign({},db.photos||{});db.photos[+d.i]=d.img;try{localStorage.setItem('wph',JSON.stringify(db.photos))}catch(e){}}
+    else if(d.k==='vd'&&d.i!=null){vdSet.add(+d.i)}
     else if(d.k==='dr'&&Array.isArray(d.list))drvList=d.list;
     else if(d.k==='tr'&&Array.isArray(d.list))tripList=d.list;
     else if(d.k==='s'){
@@ -296,6 +298,7 @@ async function sync(force){
   db.freed=[...freedAll];
   db.regDel=[...delAll];
   db.regs=regsAll;
+  if(vdSet.size){const vv=Object.assign({},db.votes||{});[...vdSet].forEach(i=>{delete vv[i]});db.votes=vv}
   if(attMap.size){const aa=Object.assign({},db.att||{});for(const [k,x] of attMap){if(x)aa[k]=x;else delete aa[k]}db.att=aa}
   if(votes.size){const vv=Object.assign({},db.votes||{});for(const [k,x] of votes){if(!vv[k]||(x.t||0)>=(vv[k].t||0))vv[k]=x}db.votes=vv}
   if(drvList)db.drivers=drvList.map(x=>({id:x.id,name:x.name||'',phone:x.phone||'',plate:x.plate||''}));
@@ -782,8 +785,43 @@ function vform(){
   <label style="display:block;margin-top:10px">المحطة</label>
   <select id="vf_st"><option value="" disabled${cur?'':' selected'}>اختار محطتك</option>${STOPS.map(x=>`<option${cur===x?' selected':''}>${esc(x)}</option>`).join('')}</select>
  </div>
+ <div class="card" style="margin-top:12px"><div class="row"><div style="display:flex;align-items:center;gap:10px">${ava(db.stu,((db.votes||{})[db.stu]||{}).n||'•',40)}
+  <div><div class="t1" style="font-size:15px">صورتك</div><div class="t2">هي اللي هتظهر للأدمن</div></div></div>
+  <label class="chip" style="cursor:pointer;text-decoration:none">${((db.photos||{})[db.stu])?'غيّر الصورة':'ضيف صورة'}<input id="vf_img" type="file" accept="image/*" onchange="pickPhoto(this)" style="display:none"></label>
+ </div>
  <button class="btn" onclick="saveVoteInfo()">تم</button>
  <button class="btn ghost" onclick="vote()">رجوع</button>`);
+}
+function pickPhoto(inp){
+ const f=(inp.files||[])[0]; if(!f)return;
+ const r=new FileReader();
+ r.onload=function(){
+  const im=new Image();
+  im.onload=function(){
+   function make(sz,q){
+    const c=document.createElement('canvas'); c.width=sz; c.height=sz;
+    const x=c.getContext('2d');
+    const s2=Math.min(im.width,im.height), sx=(im.width-s2)/2, sy=(im.height-s2)/2;
+    x.drawImage(im,sx,sy,s2,s2,0,0,sz,sz);
+    return c.toDataURL('image/jpeg',q);
+   }
+   let url=make(80,0.42);
+   if(url.length>3600)url=make(64,0.35);
+   if(url.length>3600)url=make(48,0.3);
+   db.photos=Object.assign({},db.photos||{}); db.photos[db.stu]=url;
+   try{localStorage.setItem('wph',JSON.stringify(db.photos))}catch(e){}
+   save(); send({k:'ph',i:db.stu,img:url}); sync(true); vform();
+  };
+  im.src=r.result;
+ };
+ r.readAsDataURL(f);
+}
+function delVote(code){
+ if(db.auth!=='admin')return;
+ const v=(db.votes||{})[code]||{};
+ if(!confirm('تحذف '+(v.n||'الشخص ده')+' من التسجيل؟'))return;
+ db.votes=Object.assign({},db.votes); delete db.votes[code]; save();
+ send({k:'vd',i:code,c:cycleNow()}); sync(true); adminVotes();
 }
 function saveVoteInfo(){
  if(!stuOk()){view={name:'login'};return login()}
@@ -839,9 +877,10 @@ function adminVotes(){
  const sec=(d,lbl)=>`<h2>${lbl} (${ar(c[d])})</h2>`+(byDir(d).length?`<div class="card">`+byDir(d).map(v=>{
    const nm=v.n||((db.regs||{})[v.i]||{}).name||'بدون اسم';
    const ph=v.ph||'', st=v.st||'';
-   return `<div class="li">${ava(v.i,(nm||'•').trim()[0],34)}<div style="flex:1"><div class="t1" style="font-size:14px">${esc(nm)}</div>
-   <div class="t2">${st?esc(st):'مفيش محطة'}</div></div>
-   ${ph?`<a class="chip" href="tel:${esc(ph)}" style="text-decoration:none">${esc(ph)}</a>`:'<span class="chip grey">مفيش رقم</span>'}</div>`}).join('')+`</div>`:'<div class="card"><div class="t2">مفيش أصوات</div></div>');
+   return `<div class="li">${ava(v.i,(nm||'•').trim()[0],40)}<div style="flex:1"><div class="t1" style="font-size:14px">${esc(nm)}</div>
+   <div class="t2">${st?esc(st):'مفيش محطة'}</div>
+   ${ph?`<div class="t2"><a href="tel:${esc(ph)}" style="color:#FFC24B;text-decoration:none">${esc(ph)}</a></div>`:'<div class="t2">مفيش رقم</div>'}</div>
+   <span class="chip" onclick="delVote(${v.i})" style="cursor:pointer;border-color:rgba(255,120,120,.5);color:#ff9d9d">حذف</span></div>`}).join('')+`</div>`:'<div class="card"><div class="t2">مفيش أصوات</div></div>');
  $(brand('الأدمن')+`<h1 style="font-size:22px">التصويت</h1>
  <div class="sub">دورة ${ar(cy+1)} — ${ar(c.both+c.out+c.back)} صوت، وبتتغير كل ٢٠ ساعة</div>
  ${sec('both','رايح و جاي')}${sec('out','رايح فقط')}${sec('back','جاي فقط')}
@@ -999,7 +1038,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.setVote=setVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=42;
+const VER=43;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
