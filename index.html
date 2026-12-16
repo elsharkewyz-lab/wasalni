@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="100">
-<!-- ver 100 -->
+<meta name="app-ver" content="101">
+<!-- ver 101 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -818,6 +818,7 @@ function vlabel(d){return d==='both'?'رايح و جاي':(d==='out'?'رايح �
 function isDel(i){return !!(db.vdel&&db.vdel[i])}
 function voteCounts(){const c={both:0,out:0,back:0},cy=cycleNow();for(const k in (db.votes||{})){const v=db.votes[k]||{};if(v.c!==cy)continue;if(isDel(+k))continue;if(c[v.d]!=null)c[v.d]++}return c}
 function regState(){try{const r=db&&db.regOpen;return {on:!!(r&&r.on),t:(r&&r.t)||0}}catch(e){return {on:false,t:0}}}
+async function regKnown(){if(db.regOpen===undefined){try{await sync(true)}catch(e){}}return isRegOpen()}
 function isRegOpen(){return regState().on}
 function regClosedAlert(){return 'التسجيل قافل دلوقتي. استنى الأدمن يفتحه.'}
 function toggleReg(){
@@ -1025,10 +1026,10 @@ function chooseStop(el){
  window._stExp=false;
  vote();
 }
-function confirmVote(){
+async function confirmVote(){
  if(!stuOk()){view={name:'login'};return login()}
  const cy=cycleNow(), cur=(db.votes||{})[db.stu]||{};
- if(!(cur.c===cy&&!isDel(db.stu))&&!isRegOpen()){alert(regClosedAlert());return}
+ if(!(cur.c===cy&&!isDel(db.stu))&&!(await regKnown())){alert(regClosedAlert());return}
  if(cur.c===cy&&!isDel(db.stu)){
   alert('انت سجلت خلاص النهاردة.');
   return;
@@ -1419,7 +1420,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=100;
+const VER=101;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
