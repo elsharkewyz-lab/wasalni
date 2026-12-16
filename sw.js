@@ -13,7 +13,7 @@ self.addEventListener('activate',e=>{e.waitUntil(
  .then(()=>self.clients.claim())
 )});
 function withTimeout(p,ms){return new Promise(res=>{let done=false;const t=setTimeout(()=>{if(!done){done=true;res(null)}},ms);p.then(v=>{if(!done){done=true;clearTimeout(t);res(v)}}).catch(()=>{if(!done){done=true;clearTimeout(t);res(null)}})})}
-async async function fromCache(req){
+async function fromCache(req){
  const hit=await caches.match(req); if(hit)return hit;
  const idx=await caches.match('./index.html');
  if(idx)return idx;
