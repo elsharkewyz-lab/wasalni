@@ -168,6 +168,7 @@ try{
  if(!(db.profile&&db.profile.college)){
   if(_m&&_m.p&&_m.p.college){db.profile=_m.p;try{localStorage.setItem('wprof',JSON.stringify(_m.p))}catch(e){}}
  }
+ if(!db.auth){const _wa=localStorage.getItem('wauth')||((_m&&_m.a)?_m.a:'');if(_wa){db.auth=_wa;try{localStorage.setItem('wauth',_wa)}catch(e){}}}
  if(db.stu===null||db.stu===undefined){
   const _k=localStorage.getItem('wstuKeep')||localStorage.getItem('wstu')||(_m&&_m.s!=null?String(_m.s):null);
   if(_k!==null&&_k!==undefined&&_k!==''){db.stu=Number(_k);try{localStorage.setItem('wstu',_k)}catch(e){}}
@@ -177,6 +178,7 @@ try{
 function load(){let _o=null;try{const r=localStorage.getItem(LS);if(r)_o=JSON.parse(r)}catch(e){}
  if(_o){
   try{
+   if(!_o.auth){const _wa=localStorage.getItem('wauth');if(_wa)_o.auth=_wa}
    if(!_o.profile){const _wp=localStorage.getItem('wprof');if(_wp)_o.profile=JSON.parse(_wp)}
    if(_o.stu===null||_o.stu===undefined){const _k=localStorage.getItem('wstuKeep')||localStorage.getItem('wstu');if(_k!==null&&_k!=='')_o.stu=Number(_k)}
   }catch(e){}
@@ -197,7 +199,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','
 function setCookie(k,v){try{document.cookie=k+'='+encodeURIComponent(v)+';path=/;max-age=31536000;SameSite=Lax'}catch(e){}}
 function getCookie(k){try{const m=document.cookie.match('(^|;)\\s*'+k+'=([^;]+)');return m?decodeURIComponent(m[2]):null}catch(e){return null}}
 function rememberMe(){
- try{setCookie('wz',btoa(unescape(encodeURIComponent(JSON.stringify({s:db.stu,p:db.profile||null}))))) }catch(e){}
+ try{setCookie('wz',btoa(unescape(encodeURIComponent(JSON.stringify({s:db.stu,p:db.profile||null,a:db.auth||''}))))) }catch(e){}
 }
 function recallMe(){
  try{const raw=getCookie('wz'); if(!raw)return null; return JSON.parse(decodeURIComponent(escape(atob(raw))))}catch(e){return null}
@@ -528,6 +530,7 @@ function checkPass(role){
  const want=role==='admin'?PASSH_A:PASSH_D;
  if(normCode(v)&&h32(normCode(v))===want){
   db.auth=role; try{localStorage.setItem('wauth',role)}catch(e){}
+  rememberMe();
   go(role);
  } else alert('الباسوورد غلط');
 }
