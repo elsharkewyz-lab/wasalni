@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="159">
-<!-- ver 159 -->
+<meta name="app-ver" content="160">
+<!-- ver 160 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -96,7 +96,7 @@ async function sbRpc(fn,body){const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:
 async function sbSel(t,q){const r=await fetch(SB+'/rest/v1/'+t+'?'+q,{headers:sbH()});const x=await r.text();if(!r.ok)throw new Error(x);return x?JSON.parse(x):[]}
 const ONE=70, BOTH=130, RT=ONE*2-BOTH;
 const WA1='201213336125', WA2='201500866508', WA1D='01213336125', WA2D='01500866508';
-const CODES_N=101;   /* the codes themselves live on the server; the page only knows how many */
+const CODES_N=102;   /* 0 is his own code, 1-100 are the sheets, 101 is the disposable test code */   /* the codes themselves live on the server; the page only knows how many */
 function h32(x){let h=5381;for(let i=0;i<x.length;i++)h=((h*33)^x.charCodeAt(i))>>>0;return h.toString(16)}
 function normCode(x){return String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'')}
 function codeIndex(x){return -1}   /* server decides now */
@@ -1839,7 +1839,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=159;
+const VER=160;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1866,7 +1866,7 @@ function checkVer(){
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
- const SWV='159';
+ const SWV='160';
  try{
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     const ping=()=>{try{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({ver:SWV})}catch(e){}};
