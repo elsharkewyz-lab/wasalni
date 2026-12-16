@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="139">
-<!-- ver 139 -->
+<meta name="app-ver" content="140">
+<!-- ver 140 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -371,6 +371,14 @@ async function syncSB(force){
   } else if(db.stu!=null){
    const my=sTok()?await sbRpc('student_my',{tok:sTok()}):null;
    if(my&&my.ok&&my.code!=null)db.stu=+my.code;
+   if(my&&my.vote){
+    const p=Object.assign({},db.profile||{});
+    if(!p.name&&my.vote.n)p.name=my.vote.n;
+    if(!p.phone&&my.vote.ph)p.phone=my.vote.ph;
+    db.profile=p;
+    if(!window._st&&my.vote.st)window._st=my.vote.st;
+    try{localStorage.setItem('wprof',JSON.stringify(p))}catch(e){}
+   }
    if(my&&my.vote){db.votes=Object.assign({},db.votes||{});db.votes[db.stu]={d:my.vote.d,t:my.vote.t,n:my.vote.n,ph:my.vote.ph,st:my.vote.st,c:my.vote.c,e:my.vote.e}}
    if(my&&my.bookings&&my.bookings.length){
     const by=new Map((db.bookings||[]).map(b=>[b.id,b]));
@@ -851,9 +859,13 @@ function myTrip(b){
 }
 async function cancelMine(){
  const all=mineAll(); if(!all.length)return;
+ if(!confirm('تلغي الحجز بتاعك؟ الكرسي هيفضى لكل الناس.'))return;
  const ids=all.map(b=>b.id);
  killLocal(ids);
- for(const id of ids) send({k:'c',id:id});
+ for(const id of ids){
+  if(sTok()){try{const r=await sbRpc('student_cancel',{tok:sTok(),p_id:id});if(!r||!r.ok)console.warn('cancel failed',id)}catch(e){console.warn('cancel err',e)}}
+  else send({k:'c',id:id});
+ }
  clearMine();
  await sync(true); go('direction');
 }
@@ -885,7 +897,7 @@ async function checkPass(role){
  if(okSrv||okLoc){
   if(okLoc&&!okSrv){try{await sbRpc(role==='admin'?'admin_adopt':'driver_adopt',{pw:v})}catch(e){}}
   if(role==='admin'){SBADMIN=v;sbRpc('admin_ok',{pw:v}).then(ok=>{if(!ok)SBADMIN='';sync(true)}).catch(()=>{SBADMIN=''})}
-  if(role==='driver'){SBDRIVER=v;sbRpc('driver_ok',{pw:v}).then(ok=>{if(!ok)SBDRIVER=''}).catch(()=>{SBDRIVER=''})}
+  if(role==='driver'){SBDRIVER=v;sbRpc('driver_ok',{pw:v}).then(ok=>{if(!ok)SBDRIVER='';sync(true)}).catch(()=>{SBDRIVER='';sync(true)})}
   db.auth=role; try{localStorage.setItem('wauth',role)}catch(e){}
   rememberMe();
   go(role);
@@ -1112,7 +1124,8 @@ function vote(){
  const selD=_pd||(mine?mine.d:'');
  const c=voteCounts();
  const prof=db.profile||{};
- const stSel=window._st||'';
+ const rec0=(mv&&mv.c===cy)?mv:(db.votes||{})[db.stu]||{};
+ const stSel=window._st||rec0.st||'';
  const stExp=!!window._stExp;
  const btns=VOPTS.map(([d,lbl])=>`<button class="card row" onclick="selVote('${d}')" style="width:100%;text-align:right;font-family:inherit;cursor:pointer;border-color:${selD===d?'#FFC24B':'rgba(255,194,75,.28)'};background:${selD===d?'rgba(255,194,75,.18)':'rgba(255,255,255,.06)'}">
   <span class="t1" style="font-size:18px">${lbl}</span>
@@ -1827,7 +1840,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=139;
+const VER=140;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1854,7 +1867,7 @@ function checkVer(){
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
- const SWV='139';
+ const SWV='140';
  try{
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     const ping=()=>{try{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({ver:SWV})}catch(e){}};
