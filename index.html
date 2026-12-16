@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="101">
-<!-- ver 101 -->
+<meta name="app-ver" content="102">
+<!-- ver 102 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -280,9 +280,9 @@ async function sync(force){
   const r=await fetch(NT+'/json?poll=1&since=all',{cache:'no-store'});
   const txt=await r.text();
   const evs=txt.split('\n').filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(x=>x&&x.event==='message');
-  const map=new Map(), cancel=new Set(), used=new Set(), remote=new Set(), regs=new Map(), freed=new Set(), del=new Set();
+  const map=new Map(), cancel=new Set(), used=new Set(), remote=new Set(), regs=new Map(), freed=new Set(), del=new Set(), delT=new Map();
   let drvList=null, tripList=null;
-  const votes=new Map(), attNew=new Map(), opMap=new Map(); let cyRec=null, roRec=null; vdSet=new Map(), vdUnSet=new Map(), vdPurge=new Set(); let vdClr=false, vdClrT=0;
+  const votes=new Map(), attNew=new Map(), opMap=new Map(); let cyRec=null, roRec=null; vdSet=new Map(), vdUnSet=new Map(), vdPurge=new Map(); let vdClr=false, vdClrT=0;
   for(const e of evs){
     let d;try{d=JSON.parse(e.message)}catch(_){continue}
     if(!d||!d.k)continue;
@@ -293,7 +293,7 @@ async function sync(force){
     else if(d.k==='r'&&d.i!=null){regs.set(+d.i,{name:d.name,yr:d.yr,col:d.col,t:d.t||0});
       if(d.img){db.photos=Object.assign({},db.photos);db.photos[+d.i]=d.img;try{localStorage.setItem('wph',JSON.stringify(db.photos))}catch(e){}}}
     else if(d.k==='f'&&d.i!=null)freed.add(+d.i);
-    else if(d.k==='x'&&d.i!=null){del.add(+d.i);freed.add(+d.i);}
+    else if(d.k==='x'&&d.i!=null){const tt=d.t||((e.time||0)*1000); const prev=delT.get(+d.i)||0; if(tt>=prev){del.add(+d.i);delT.set(+d.i,tt)} freed.add(+d.i);}
     else if(d.k==='v'&&d.i!=null){votes.set(+d.i,{d:d.d,t:d.t||0,n:d.n||'',ph:d.ph||'',st:d.st||'',c:d.c,e:d.e||0});if(d.img){db.photos=Object.assign({},db.photos||{});db.photos[+d.i]=d.img;try{localStorage.setItem('wph',JSON.stringify(db.photos))}catch(e){}}}
     else if(d.k==='a'&&d.i!=null&&d.c!=null){
       const kk=(+d.i)+'|'+dayKey(d.t||Date.now()), tt=d.t||Date.now(); attNew.set(kk, d.on?{i:+d.i,d:dayKey(tt),v:'yes',t:tt,n:'',st:''}:{del:true,t:tt})}
@@ -306,7 +306,7 @@ async function sync(force){
     else if(d.k==='vd'&&d.i!=null){const k=+d.i, tt=d.t||0; if(!vdSet.has(k)||vdSet.get(k)<tt)vdSet.set(k,tt)}
     else if(d.k==='vun'&&d.i!=null){const k=+d.i, tt=d.t||0; if(!vdUnSet.has(k)||vdUnSet.get(k)<tt)vdUnSet.set(k,tt)}
     else if(d.k==='vclr'){vdClrT=Math.max(vdClrT, d.t||0)}
-    else if(d.k==='vpurge'&&Array.isArray(d.l)){d.l.forEach(i=>vdPurge.add(+i))}
+    else if(d.k==='vpurge'&&Array.isArray(d.l)){const tt=d.t||((e.time||0)*1000); d.l.forEach(i=>{const k=+i; if(!vdPurge.has(k)||vdPurge.get(k)<tt)vdPurge.set(k,tt)})}
     else if(d.k==='dr'&&Array.isArray(d.list))drvList=d.list;
     else if(d.k==='tr'&&Array.isArray(d.list))tripList=d.list;
     else if(d.k==='s'){
@@ -325,16 +325,23 @@ async function sync(force){
   for(const [id,b] of map) if(!byId.has(id)) byId.set(id,b);
   const freedAll=new Set([...(db.freed||[]),...freed]);
   const usedAll=new Set([...(db.usedPw||[]),...used]); [...freedAll].forEach(i=>usedAll.delete(i));
-  const delAll=new Set([...(db.regDel||[]),...del]);
+  const delTAll=Object.assign({},db.regDelT||{});
+  for(const [i,tt] of delT) if(!delTAll[i]||tt>=delTAll[i]) delTAll[i]=tt;
   const regsAll=Object.assign({},db.regs||{});
   for(const [k,v] of regs) if(!regsAll[k]||(v.t||0)>=(regsAll[k].t||0)) regsAll[k]=v;
-  [...delAll].forEach(i=>{delete regsAll[i]; if(db.photos)delete db.photos[i]});
+  const delAll=new Set([...(db.regDel||[]),...del]);
+  [...delAll].forEach(i=>{
+    const dt=delTAll[i]||0, rt=(regsAll[i]&&regsAll[i].t)||0;
+    if(rt&&rt>=dt){ delete delTAll[i]; delAll.delete(i); return }   /* registered again after the delete */
+    delete regsAll[i]; delete delTAll[i];
+    if(db.photos)delete db.photos[i];
+  });
   db.bookings=[...byId.values()].filter(b=>!cancelAll.has(b.id))
     .map(b=>({id:b.id,tripId:b.tripId,seat:b.seat,name:b.name,stop:b.stop,paid:b.paid,yr:b.yr,col:b.col,ri:b.ri}));
   db.cancelled=[...cancelAll];
   db.usedPw=[...usedAll];
   db.freed=[...freedAll];
-  db.regDel=[...delAll];
+  db.regDel=[...delAll]; db.regDelT=delTAll;
   db.regs=regsAll;
   if(roRec){const cur=db.regOpen||{on:false,t:0};if((roRec.t||0)>=(cur.t||0))db.regOpen={on:roRec.on,t:roRec.t}}
   if(cyRec){const cur=db.cycle||{n:0,t:0};if((cyRec.t||0)>=(cur.t||0))db.cycle={n:cyRec.n,t:cyRec.t}}
@@ -354,7 +361,7 @@ async function sync(force){
       else {for(const kk in db.vdel){if((((db.vdel[kk]||{}).t)||0)<=tt)delete db.vdel[kk]}}
     }
   }
-  if(vdPurge.size){const vv=Object.assign({},db.votes||{});[...vdPurge].forEach(i=>{delete vv[i]});db.votes=vv}
+  if(vdPurge.size){const vv=Object.assign({},db.votes||{});for(const [i,tt] of vdPurge){const vt=((vv[i]||{}).t)||0; if(!vv[i]||vt<tt)delete vv[i]}db.votes=vv}
   (function(){const cy=cycleNow(),vv=Object.assign({},db.votes||{});let ch=false;
     for(const k in vv){if((vv[k]||{}).c<cy-1){delete vv[k];ch=true}}
     if(ch){db.votes=vv;const vd=Object.assign({},db.vdel||{});for(const k in vd){if(!vv[k])delete vd[k]}db.vdel=vd}
@@ -1054,6 +1061,8 @@ async function confirmVote(){
  const img=(db.photos||{})[db.stu]||'';
  save();
  send({k:'v',i:db.stu,d:rec.d,t:rec.t,n:nm,ph:ph,st:st,c:cy,img:img});
+ send({k:'r',i:db.stu,name:nm,yr:prof.year,col:prof.college,t:rec.t,img:img});
+ if(db.regDel&&db.regDel.length&&db.regDel.indexOf(db.stu)>=0){db.regDel=db.regDel.filter(x=>x!==db.stu);db.regDelT=Object.assign({},db.regDelT||{});delete db.regDelT[db.stu];save()}
  try{localStorage.removeItem('wpend')}catch(e){} window._pendD=null; window._vfName=null; window._vfPh=null;
  window._st=''; window._stExp=false;
  sync(true); doneScreen();
@@ -1259,7 +1268,7 @@ function purgeAll(){
  if(!codes.length)return alert('مفيش محذوفين');
  if(!confirm('تحذف '+ar(codes.length)+' نهائي؟'))return;
  db.votes=Object.assign({},db.votes); codes.forEach(c=>{delete db.votes[c]});
- save(); send({k:'vpurge',l:codes}); sync(true); adminVotes();
+ save(); send({k:'vpurge',l:codes,t:Date.now()}); sync(true); adminVotes();
 }
 
 function stuKey(b){return (b.ri!=null&&b.ri!=='')?('i'+b.ri):('n'+(b.name||'?'))}
@@ -1367,7 +1376,7 @@ function delReg(i){
  db.usedPw=(db.usedPw||[]).filter(x=>x!==i);
  if(db.regs){db.regs=Object.assign({},db.regs);delete db.regs[i]}
  if(db.photos){db.photos=Object.assign({},db.photos);delete db.photos[i];try{localStorage.setItem('wph',JSON.stringify(db.photos))}catch(e){}}
- save(); send({k:'x',i:i}); adminRegs();
+ save(); send({k:'x',i:i,t:Date.now()}); adminRegs();
 }
 function adminTrip(id){
  if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
@@ -1420,7 +1429,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=101;
+const VER=102;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
