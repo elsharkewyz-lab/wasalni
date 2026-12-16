@@ -359,7 +359,6 @@ function home(){
  <span style="font-size:18px;font-weight:900">طالب</span>
  <span style="display:flex;gap:8px">
   <span class="chip" onclick="go('direction')" style="cursor:pointer">احجز كرسيك</span>
-  <span class="chip" onclick="vote()" style="cursor:pointer">صوّت</span>
  </span></div>
  <button class="card row" onclick="go('driver')" style="cursor:pointer;text-align:right;width:100%;font-family:inherit;color:#fff">
  <span style="font-size:18px;font-weight:900">سواق</span><span class="chip">رحلتك</span></button>
@@ -372,8 +371,9 @@ function direction(){
  if(!stuOk()){view={name:'login'};return login()}
  if(!profOk()){view={name:'profile'};return profile()}
  $(brand('طالب')+`<h1>رايح ولا جاي؟</h1><div class="sub">اختار نوع رحلتك</div>
- ${(()=>{const c=voteCounts();return `<div class="card" style="margin-top:14px"><div class="row"><div class="t2">التصويت دلوقتي</div><span class="chip">بيتسجل مع حجزك</span></div>
- <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><span class="chip">رايح و جاي ${ar(c.both)}</span><span class="chip">رايح فقط ${ar(c.out)}</span><span class="chip">جاي فقط ${ar(c.back)}</span></div></div>`})()}
+ ${(()=>{const c=voteCounts();return `<div class="card" style="margin-top:14px"><div class="row"><div class="t2">التصويت دلوقتي</div><span class="chip" onclick="vote()" style="cursor:pointer">صوّت</span></div>
+ <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><span class="chip">رايح و جاي ${ar(c.both)}</span><span class="chip">رايح فقط ${ar(c.out)}</span><span class="chip">جاي فقط ${ar(c.back)}</span></div>
+ <div class="small" style="margin-top:8px">بيتسجل لوحده مع حجزك، وتقدر تغيّره من «صوّت».</div></div>`})()}
  <div style="margin-top:16px;display:flex;flex-direction:column;gap:12px">
   <button class="card row" onclick="setDir('both')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer">
    <span style="font-size:18px;font-weight:900">رايح جاي</span><span class="chip">${ar(BOTH)} ج</span></button>
@@ -861,7 +861,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.setVote=setVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=32;
+const VER=33;
 function checkVer(){
  try{const last=+(sessionStorage.getItem('wzReload')||0);if(Date.now()-last<20000)return}catch(e){}
  fetch('./sw.js',{cache:'no-store'}).then(r=>r.text()).then(t=>{
