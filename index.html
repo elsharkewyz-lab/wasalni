@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="152">
-<!-- ver 152 -->
+<meta name="app-ver" content="153">
+<!-- ver 153 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -633,8 +633,9 @@ function login(){
 async function doLogin(){
  const v=(document.getElementById('pw')||{}).value||'';
  let i=-1;
- let _tok=''; try{const r=await sbRpc('student_login',{pw:v});if(r&&r.idx!=null){i=+r.idx;_tok=r.token||''}}
+ let _tok=''; let _lock=0; try{const r=await sbRpc('student_login',{pw:v,p_dev:devId()});if(r&&r.idx!=null){i=+r.idx;_tok=r.token||''}else if(r&&r.why==='locked'){_lock=+r.wait||15}}
  catch(e){return alert('مفيش نت دلوقتي — جرّب تاني بعد شوية')}
+ if(_lock){return alert('جرّبت كتير. استنى '+_lock+' دقيقة وجرّب تاني.')}
  if(i<0){try{sTokSet('')}catch(e){}return alert('الكود غلط. اتأكد منه أو كلمنا على واتساب نبعتلك واحد.')}
  window._authDead=0; window._authMsg='';
  if((db.usedPw||[]).indexOf(i)>=0){
@@ -1325,6 +1326,7 @@ function appCounts(){
  const inst=oks.filter(k=>!!(db.opens[k]||{}).st).length;
  return {used:used,all:all,cyc:c.both+c.out+c.back,openers:oks.length,totalOpens:total,installed:inst};
 }
+function devId(){try{let d=localStorage.getItem('wdev');if(!d){d='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);localStorage.setItem('wdev',d)}return d}catch(e){return ''}}
 function logApp(force){
  try{
   let dev=localStorage.getItem('wdev');
@@ -1814,7 +1816,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=152;
+const VER=153;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1841,7 +1843,7 @@ function checkVer(){
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
- const SWV='152';
+ const SWV='153';
  try{
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     const ping=()=>{try{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({ver:SWV})}catch(e){}};
