@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="107">
-<!-- ver 107 -->
+<meta name="app-ver" content="108">
+<!-- ver 108 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -1437,8 +1437,8 @@ function adminTrip(id){
  $(brand('الأدمن')+`<h1 style="font-size:22px">${esc(t.from)} ← ${esc(t.to)}</h1>
  <div class="sub">${esc(t.time)} • ${esc(t.driver)}</div>
  <div class="row" style="margin-top:14px;gap:10px">
-  <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900;color:var(--gold)">${ar(bk.length)}</div><div class="t2">حاجز</div></div>
-  <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(14-bk.length)}</div><div class="t2">فاضي</div></div>
+  <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900;color:var(--gold)">${ar(tripTaken(t))}</div><div class="t2">حاجز</div></div>
+  <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(tripFree(t))}</div><div class="t2">فاضي</div></div>
   <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(bk.reduce((s,b)=>s+(b.paid||t.price),0))}</div><div class="t2">ج</div></div>
  </div>
  <h2>الباصات (${ar(tripBuses(t).length)})</h2>
@@ -1507,7 +1507,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=107;
+const VER=108;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
