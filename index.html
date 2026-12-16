@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="124">
-<!-- ver 124 -->
+<meta name="app-ver" content="125">
+<!-- ver 125 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -347,7 +347,7 @@ async function sync(force,evsIn){
   }
   const map=new Map(), cancel=new Set(), used=new Set(), remote=new Set(), regs=new Map(), freed=new Set(), del=new Set(), delT=new Map();
   let drvList=null, tripList=null;
-  const votes=new Map(), attNew=new Map(), opMap=new Map(), apMap=new Map(); let cyRec=null, roRec=null; vdSet=new Map(), vdUnSet=new Map(), vdPurge=new Map(); let vdClr=false, vdClrT=0;
+  const votes=new Map(), attNew=new Map(), opMap=new Map(), apMap=new Map(), apDel=new Set(); let cyRec=null, roRec=null; vdSet=new Map(), vdUnSet=new Map(), vdPurge=new Map(); let vdClr=false, vdClrT=0;
   for(const e of evs){
     let d;try{d=JSON.parse(e.message)}catch(_){continue}
     if(!d||!d.k)continue;
@@ -367,6 +367,7 @@ async function sync(force,evsIn){
         if(!prev||tt>=(prev.t||0)) attNew.set(kk, d.on?{i:+d.i,d:dayKey(tt),v:'yes',t:tt,n:'',st:''}:{del:true,t:tt})}}
     else if(d.k==='ro'){const tt=((e.time||0)*1000)||d.t||0; if(!roRec||tt>=(roRec.t||0))roRec={on:!!d.on,t:tt}}
     else if(d.k==='cy'&&d.n!=null){const tt=((e.time||0)*1000)||d.t||0; if(!cyRec||tt>=(cyRec.t||0))cyRec={n:+d.n,t:tt}}
+    else if(d.k==='apd'&&d.id){apDel.add(String(d.id))}
     else if(d.k==='ap'&&d.id){const tt=((e.time||0)*1000)||d.t||0; const cur=apMap.get(d.id)||{};
       apMap.set(d.id,{id:d.id,t:cur.t||tt,inst:(d.inst?1:(cur.inst||0)),n:d.n||cur.n||'',ph:d.ph||cur.ph||'',st:d.st||cur.st||'',code:(d.code!=null?d.code:(cur.code!=null?cur.code:null))});}
     else if(d.k==='op'&&d.i!=null){const k=+d.i, tt=d.t||0, prev=opMap.get(k);
@@ -416,6 +417,7 @@ async function sync(force,evsIn){
   db.regs=regsAll;
   if(roRec)db.regOpen={on:roRec.on,t:roRec.t};   /* the topic's newest record always wins over whatever this phone had stored */
   if(cyRec)db.cycle={n:cyRec.n,t:cyRec.t};
+  if(apDel.size){const oo=Object.assign({},db.apps||{});apDel.forEach(k=>{delete oo[k]});db.apps=oo}
   if(apMap.size){const oo=Object.assign({},db.apps||{});for(const [k,x] of apMap){const cur=oo[k]||{};oo[k]={id:k,t:cur.t||x.t,inst:Math.max(x.inst||0,cur.inst||0),n:x.n||cur.n||'',ph:x.ph||cur.ph||'',st:x.st||cur.st||'',code:(x.code!=null?x.code:(cur.code!=null?cur.code:null))}}db.apps=oo}
   if(opMap.size){const oo=Object.assign({},db.opens||{});for(const [k,x] of opMap){const cur=oo[k]||{};oo[k]={n:Math.max(x.n||0,cur.n||0),first:Math.min(x.first||0,cur.first||0)||x.first,last:Math.max(x.last||0,cur.last||0),st:(x.last>=cur.last)?!!x.st:!!cur.st}}db.opens=oo}
   if(attNew.size){const aa=Object.assign({},db.att||{});for(const [k,x] of attNew){const cur=aa[k];if(x.del){if(!cur||(cur.t||0)<=(x.t||0))delete aa[k]}else if(!cur||(x.t||0)>=(cur.t||0))aa[k]=x}db.att=aa}
@@ -1190,12 +1192,14 @@ function logApp(force){
   if(!dev){dev='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);try{localStorage.setItem('wdev',dev)}catch(e){}}
   const inst=isInstalled()?1:0;
   let was=''; try{was=localStorage.getItem('wap_'+dev)||''}catch(e){}
+  if(was==='n')return;                       /* already sent with his details */
   if(!force&&(was==='i'||was===(inst?'i':'o')))return;
-  try{localStorage.setItem('wap_'+dev,inst?'i':'o')}catch(e){}
+  try{localStorage.setItem('wap_'+dev,((db.profile||{}).name)?'n':(inst?'i':'o'))}catch(e){}
   const prof=db.profile||{};
   send({k:'ap',id:dev,t:Date.now(),inst:inst,n:prof.name||'',ph:prof.phone||'',st:window._st||'',code:(db.stu!=null?db.stu:null)});
  }catch(e){}
 }
+function delApp(id){if(db.auth!=='admin')return;db.apps=Object.assign({},db.apps||{});delete db.apps[id];save();publish({k:'apd',id:id});adminApps()}
 function unseenApps(){const seen=+(db.appsSeen||0);return Object.keys(db.apps||{}).filter(k=>((db.apps[k]||{}).t||0)>seen).length}
 function markAppsSeen(){db.appsSeen=Date.now();save();adminApps()}
 function adminApps(){
@@ -1209,7 +1213,8 @@ function adminApps(){
   return `<div class="li">${ava(a.code==null?0:a.code,(nm||'•').trim()[0],40)}<div style="flex:1"><div class="t1" style="font-size:14px">${esc(nm)}${(a.t||0)>seen?' <span style="color:#FFC24B">•</span>':''}</div>
   <div class="t2">${a.ph?`<a href="tel:${esc(a.ph)}" style="color:#FFC24B;text-decoration:none">${esc(a.ph)}</a>`:'مفيش رقم'}${a.st?' • '+esc(a.st):''}</div>
   <div class="t2">${when}${a.code!=null?' • كود '+ar(a.code+1):''}</div></div>
-  <span class="chip ${a.inst?'':'grey'}" style="${a.inst?'border-color:rgba(53,211,143,.5);color:#7be8b4':''}">${a.inst?'متسطّب':'فتح بس'}</span></div>`}).join(''):'<div class="t2">لسه محدش فتح التطبيق</div>';
+  <span class="chip ${a.inst?'':'grey'}" style="${a.inst?'border-color:rgba(53,211,143,.5);color:#7be8b4':''}">${a.inst?'متسطّب':'فتح بس'}</span>
+  <span class="chip" onclick="delApp('${a.id}')" style="cursor:pointer;border-color:rgba(255,120,120,.5);color:#ff9d9d">حذف</span></div>`}).join(''):'<div class="t2">لسه محدش فتح التطبيق</div>';
  const inst=list.filter(a=>a.inst).length;
  $(brand('الأدمن')+`<h1 style="font-size:22px">التطبيق</h1>
  <div class="sub">${ar(list.length)} جهاز فتح التطبيق • ${ar(inst)} وسطّبوه على الشاشة</div>
@@ -1612,7 +1617,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=124;
+const VER=125;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1639,7 +1644,7 @@ function checkVer(){
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
- const SWV='124';
+ const SWV='125';
  try{
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     const ping=()=>{try{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({ver:SWV})}catch(e){}};
