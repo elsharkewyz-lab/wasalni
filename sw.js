@@ -1,23 +1,41 @@
-const C='wasalni-v146';
-const VER='146';
+const C='wasalni-v147';
+const VER='147';
 const seen=new Map();
-self.addEventListener('message',e=>{try{if(e.data&&e.data.ver&&e.source&&e.source.id)seen.set(e.source.id,String(e.data.ver))}catch(_){}});
+self.addEventListener('message',e=>{try{
+  if(e.data&&e.data.ver&&e.source&&e.source.id)seen.set(e.source.id,String(e.data.ver));
+  if(e.data&&e.data.offlineTest!==undefined){e.waitUntil(caches.open('wasalni-test').then(c=>e.data.offlineTest?c.put('/__offline',new Response('1')):c.delete('/__offline')))}   /* TEMP: offline test switch */
+}catch(_){}});
 const ASSETS=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});
+self.addEventListener('install',e=>{e.waitUntil(
+  caches.open(C).then(c=>Promise.all(ASSETS.map(a=>c.add(new Request(a,{cache:'reload'})).catch(()=>null)))).then(()=>self.skipWaiting())
+)});
 self.addEventListener('activate',e=>{e.waitUntil(
- caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k))))
+ caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C&&k!=='wasalni-test').map(k=>caches.delete(k))))
  .then(()=>self.clients.claim())
 )});
+function withTimeout(p,ms){return new Promise(res=>{let done=false;const t=setTimeout(()=>{if(!done){done=true;res(null)}},ms);p.then(v=>{if(!done){done=true;clearTimeout(t);res(v)}}).catch(()=>{if(!done){done=true;clearTimeout(t);res(null)}})})}
+async function offlineTest(){try{const c=await caches.open('wasalni-test');return !!(await c.match('/__offline'))}catch(e){return false}}
+async function fromCache(req){
+ const hit=await caches.match(req); if(hit)return hit;
+ const idx=await caches.match('./index.html');
+ if(idx)return idx;
+ return new Response('<h1>وصلني</h1><p>مقدرناش نفتح التطبيق من غير نت.</p>',{status:200,headers:{'Content-Type':'text/html; charset=utf-8'}});
+}
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET')return;
   const u=new URL(e.request.url);
-  if(u.origin!==location.origin)return;              /* cross-origin (sync topic) always straight to network */
-  if(e.request.mode==='navigate'){
-    e.respondWith(fetch(e.request,{cache:'no-store'}).then(r=>{const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp));return r})
-      .catch(()=>caches.match(e.request).then(r=>r||caches.match('./index.html'))));
-    return;
-  }
-  e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(resp=>{
-    const cp=resp.clone();caches.open(C).then(c=>c.put(e.request,cp));return resp;
-  }).catch(()=>caches.match('./index.html'))));
+  const nav=e.request.mode==='navigate';
+  if(!nav&&u.origin!==location.origin)return;      /* other origins: straight to the network */
+  e.respondWith((async()=>{
+    if(await offlineTest())return fromCache(e.request);      /* TEMP: offline test switch */
+    if(nav){
+      const r=await withTimeout(fetch(e.request,{cache:'no-store'}),3000);
+      if(r&&r.ok){const cp=r.clone();caches.open(C).then(c=>c.put('./index.html',cp));return r}
+      return fromCache(e.request);
+    }
+    const hit=await caches.match(e.request);
+    if(hit)return hit;
+    try{const r=await fetch(e.request);if(r&&r.ok){const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp))}return r}
+    catch(err){return fromCache(e.request)}
+  })());
 });
