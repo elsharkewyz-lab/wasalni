@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="130">
-<!-- ver 130 -->
+<meta name="app-ver" content="131">
+<!-- ver 131 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -87,6 +87,13 @@ label{font-size:12px;font-weight:800;color:var(--muted)}
 const LS='wasalni_v2';
 const PASSH_A='eeb7a602', PASSH_D='f8fd360e';
 const NT='https://ntfy.sh/wasalni-zizo-u4f8nb';
+const SB='https://cfggcplxpkyxfvjcgend.supabase.co';
+const SBA='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNmZ2djcGx4cGt5eGZ2amNnZW5kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MjExMTEsImV4cCI6MjExMjk5NzExMX0.uU-SQmfW0IbdNfR3fUiTMRuXFZDioBO7fkFDeaIncCo';
+let SBADMIN='';   /* kept in memory only, never stored */
+let SBDRIVER='';
+function sbH(extra){return Object.assign({'apikey':SBA,'Authorization':'Bearer '+SBA,'Content-Type':'application/json'},extra||{})}
+async function sbRpc(fn,body){const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:sbH(),body:JSON.stringify(body||{})});const t=await r.text();if(!r.ok)throw new Error(t);return t?JSON.parse(t):null}
+async function sbSel(t,q){const r=await fetch(SB+'/rest/v1/'+t+'?'+q,{headers:sbH()});const x=await r.text();if(!r.ok)throw new Error(x);return x?JSON.parse(x):[]}
 const ONE=70, BOTH=130, RT=ONE*2-BOTH;
 const WA1='201213336125', WA2='201500866508', WA1D='01213336125', WA2D='01500866508';
 const PASSH=["e3608c21", "f39b5263", "e150d1a0", "d89c5184", "daa8af0b", "e5fad5e6", "d5dbeac6", "d888156f", "d667336a", "f41a9fab", "dd008740", "d8541a89", "df1ede07", "dd386988", "dcc79527", "df1dc146", "d6464b8f", "df420069", "e5c4fc2c", "dacdeb25", "d8651161", "dced45aa", "d6473168", "d65c800e", "da76be4c", "e46bff2f", "d855d344", "d5fff8e1", "f147540c", "e215baab", "e3b45128", "d8c3e26e", "d65dadad", "e5d5faa6", "dc8647a9", "dcfcb906", "f1c54406", "df1db1c0", "f1a376ee", "d823c7a1", "dd00a949", "d5ed68e2", "f3b376ed", "d8c4d9e8", "e4584985", "dabac627", "d624d3ec", "da641944", "d81f7520", "d89b45e0", "d841822e"];
@@ -306,7 +313,7 @@ function setArrived(tid,on){
  const t=trip(tid); if(!t)return;
  t.arrived=on?Date.now():0;
  db.trips=db.trips.map(x=>x.id===tid?t:x);
- save(); pubTrips(); redraw();
+ save(); pubTripState(t); redraw();
 }
 function firstFreeSeat(t,bid){for(let n=1;n<=14;n++){if(!seatTaken(t.id,bid,n))return n}return 0}
 function seatTaken(id,bus,seat){
@@ -332,7 +339,46 @@ let LINK='down', LINKT=0, FULLTRIED=false;
 function linkTxt(){return LINK==='live'?'متصل':(LINK==='poll'?'متصل • تحديث كل شوية':'مش قادر أوصل بالسيرفر — بحاول تاني')}
 function linkOk(){LINK='live';LINKT=Date.now();redraw()}
 function linkBad(){if(LINK!=='down'){LINK='down';LINKT=Date.now();redraw()}}
+function sbTrip(t){return {id:t.id,dir:t.dir,from:t.from_,to:t.to_,time:t.time,price:t.price,driver:t.driver,plate:t.plate,phone:t.phone,stops:t.stops||STOPS.slice(),started:!!t.started,arrived:!!t.arrived,buses:t.buses||[],priceSet:!!t.price_set}}
+function sbBk(b){return {id:b.id,tripId:b.trip_id,bus:b.bus,seat:b.seat,seats:b.seats||1,name:b.name,stop:b.stop,paid:b.paid,yr:b.yr,col:b.col,ri:b.ri}}
+async function syncSB(force){
+ if(!force && Date.now()-LASTSYNC<1500) return true;
+ try{
+  const trips=await sbSel('trips','select=*&order=t.asc');
+  const st=await sbSel('state','select=*');
+  if(trips&&trips.length)db.trips=trips.map(sbTrip);
+  (st||[]).forEach(r=>{if(r.k==='regOpen')db.regOpen=r.v;if(r.k==='cycle')db.cycle=r.v});
+  if(SBADMIN){
+   const snap=await sbRpc('admin_snapshot',{pw:SBADMIN});
+   const vv={};(snap.votes||[]).forEach(v=>{if(!v.del)vv[v.i]={d:v.d,t:v.t,n:v.n,ph:v.ph,st:v.st,c:v.c,e:v.e,img:v.img}});
+   db.votes=vv;
+   db.bookings=(snap.bookings||[]).filter(b=>!b.cancelled).map(sbBk);
+   const ap={};(snap.apps||[]).forEach(a=>{if(!a.del)ap[a.id]={id:a.id,t:a.t,inst:a.inst,n:a.n,ph:a.ph,st:a.st,code:a.code}});
+   db.apps=ap;
+   const op={};(snap.opens||[]).forEach(o=>{op[o.code]={n:o.n,first:o.first,last:o.last,st:o.st}});
+   db.opens=op;
+  } else if(db.stu!=null){
+   const my=await sbRpc('student_my',{p_code:db.stu});
+   if(my&&my.vote){db.votes=Object.assign({},db.votes||{});db.votes[db.stu]={d:my.vote.d,t:my.vote.t,n:my.vote.n,ph:my.vote.ph,st:my.vote.st,c:my.vote.c,e:my.vote.e}}
+   if(my&&my.bookings&&my.bookings.length){
+    const by=new Map((db.bookings||[]).map(b=>[b.id,b]));
+    my.bookings.map(sbBk).forEach(b=>by.set(b.id,b));
+    db.bookings=[...by.values()];
+    const own=my.bookings.map(b=>b.id);
+    db.mineIds=[...new Set([...(db.mineIds||[]),...own])];
+    if(!db.mine&&own.length)db.mine=own[own.length-1];
+   }
+  }
+  SYNC=true; LASTSYNC=Date.now(); LINK='live'; save(); redraw();
+  return true;
+ }catch(e){return false}
+}
+async function adminDo(kind,payload){
+ if(!SBADMIN)return false;
+ try{await sbRpc('admin_apply',{pw:SBADMIN,kind:kind,payload:payload});return true}catch(e){return false}
+}
 async function sync(force,evsIn){
+ if(!evsIn && await syncSB(force)) return;
  if(!force && Date.now()-LASTSYNC<1500) return;
  try{
   if(pending()) await flushOutbox();
@@ -463,7 +509,39 @@ async function sync(force,evsIn){
   redraw();
  }catch(e){SYNC=false;linkBad()}
 }
+async function adminRoute(obj){
+ if(!SBADMIN||!obj)return false;
+ const k=obj.k;
+ if(k==='b'){await adminDo('booking_upsert',{id:obj.id,trip_id:obj.tripId,bus:obj.bus||'',seat:obj.seat,seats:obj.seats||1,name:obj.name||'',stop:obj.stop||'',paid:obj.paid||0,yr:obj.yr||'',col:obj.col||'',ri:obj.ri});return true}
+ if(k==='c'){await adminDo('booking_del',{id:obj.id});return true}
+ if(k==='v'){await adminDo('vote_upsert',{i:obj.i,d:obj.d,t:obj.t||Date.now(),n:obj.n||'',ph:obj.ph||'',st:obj.st||'',c:obj.c||0,e:obj.e||Date.now(),img:obj.img||null,del:false});return true}
+ if(k==='vd'){await adminDo('vote_del',{i:obj.i});return true}
+ if(k==='att'){await adminDo('att_set',{code:obj.i,d:obj.d,v:obj.v||'',n:obj.n||'',st:obj.st||''});return true}
+ if(k==='ro'){await adminDo('state_set',{k:'regOpen',v:{on:!!obj.on,t:obj.t||Date.now()}});return true}
+ if(k==='cy'){await adminDo('state_set',{k:'cycle',v:{n:obj.n||0,t:obj.t||Date.now()}});return true}
+ if(k==='apd'){await adminDo('app_del',{id:obj.id});return true}
+ if(k==='tr'){
+  const keep=new Set((obj.list||[]).map(t=>t.id));
+  for(const t of (obj.list||[])) await adminDo('trip_upsert',{id:t.id,dir:t.dir||'out',from_:t.from||'فاقوس',to_:t.to||'جامعة الزقازيق الأهلية',time:t.time||'',price:+t.price||0,driver:t.driver||'',plate:t.plate||'',phone:t.phone||'',stops:t.stops||STOPS.slice(),started:!!t.started,arrived:!!t.arrived,buses:t.buses||[],price_set:!!t.priceSet});
+  return true;
+ }
+ return false;
+}
 async function publish(obj){
+ try{
+  if(SBADMIN&&await adminRoute(obj))return true;
+  if(obj&&obj.k==='v'&&!SBADMIN){
+   const r=await sbRpc('student_register',{p_code:obj.i,p_name:obj.n||'',p_phone:obj.ph||'',p_station:obj.st||'',p_dir:obj.d||'both',p_cycle:obj.c||0});
+   if(r&&r.ok)return true;
+   if(r&&r.why==='closed'){alert(regClosedAlert());return false}
+   if(r&&r.why==='already')return true;
+  }
+  if(obj&&obj.k==='b'&&!SBADMIN){
+   const r=await sbRpc('student_book',{p_code:obj.ri,p_trip:obj.tripId,p_bus:obj.bus||'',p_seat:obj.seat,p_name:obj.name||'',p_stop:obj.stop||'',p_paid:obj.paid||0,p_yr:obj.yr||'',p_col:obj.col||''});
+   if(r&&r.ok)return true;
+   if(r&&r.why==='taken'){alert('الكرسي ده اتحجز. اختار كرسي تاني.');return false}
+  }
+ }catch(e){}
  try{const r=await fetch(NT,{method:'POST',body:JSON.stringify(obj)});return !!r.ok}catch(e){return false}
 }
 async function send(obj){
@@ -768,6 +846,8 @@ function checkPass(role){
  const v=(document.getElementById('pw').value||'').trim();
  const want=role==='admin'?PASSH_A:PASSH_D;
  if(normCode(v)&&h32(normCode(v))===want){
+  if(role==='admin'){SBADMIN=v;sbRpc('admin_ok',{pw:v}).then(ok=>{if(!ok)SBADMIN='';sync(true)}).catch(()=>{SBADMIN=''})}
+  if(role==='driver'){SBDRIVER=v;sbRpc('driver_ok',{pw:v}).then(ok=>{if(!ok)SBDRIVER=''}).catch(()=>{SBDRIVER=''})}
   db.auth=role; try{localStorage.setItem('wauth',role)}catch(e){}
   rememberMe();
   go(role);
@@ -859,6 +939,13 @@ function driverTrip(id){
 function toggleStart(id){const t=trip(id);t.started=!t.started;save();driverTrip(id)}
 function pubDrivers(){db.drivers=db.drivers||[];save();publish({k:'dr',list:db.drivers});sync(true)}
 function pubTrips(){if(db.auth!=='admin')return;if(!(db.trips||[]).length)return;save();publish({k:'tr',list:db.trips});sync(true)}
+function pubTripState(t){
+ if(!t)return;
+ save();
+ if(SBDRIVER||db.auth==='driver'){sbRpc('driver_apply',{pw:SBDRIVER,kind:'trip_state',payload:{id:t.id,started:!!t.started,arrived:!!t.arrived}}).then(()=>sync(true)).catch(()=>{sync(true)});return}
+ if(SBADMIN){adminDo('trip_upsert',{id:t.id,dir:t.dir||'out',from_:t.from,to_:t.to,time:t.time,price:+t.price||0,driver:t.driver,plate:t.plate,phone:t.phone||'',stops:t.stops||STOPS.slice(),started:!!t.started,arrived:!!t.arrived,buses:t.buses||[],price_set:!!t.priceSet}).then(()=>sync(true));return}
+ publish({k:'tr',list:db.trips});
+}
 function drvById(id){return (db.drivers||[]).find(d=>d.id===id)}
 function drivers(){
  if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
@@ -1658,7 +1745,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=130;
+const VER=131;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1685,7 +1772,7 @@ function checkVer(){
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
- const SWV='130';
+ const SWV='131';
  try{
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     const ping=()=>{try{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({ver:SWV})}catch(e){}};
@@ -1700,7 +1787,7 @@ if('serviceWorker' in navigator){
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
  setTimeout(checkVer,3000);
 }
-function bootSync(){sync(true).then(()=>{try{logApp()}catch(e){}if(CUR)connect();else setTimeout(bootSync,5000)}).catch(()=>setTimeout(bootSync,5000))}
+function bootSync(){sync(true).then(()=>{try{logApp()}catch(e){}setTimeout(()=>{if(!CUR)bootSync()},5000)}).catch(()=>setTimeout(bootSync,5000))}
 let _es=null,_bo=4000,_tries=0,_poll=null;
 function stopStream(){try{if(_es){_es.close();_es=null}}catch(e){}}
 function startPoll(){if(_poll)return;LINK='poll';redraw();_poll=setInterval(()=>{if(!document.hidden)sync(true)},45000)}
@@ -1720,6 +1807,7 @@ function connect(){
  }catch(e){startPoll()}
 }
 bootSync();
+setInterval(()=>{if(!document.hidden)sync(true)},4000);
 setInterval(()=>{if(pending())flushOutbox()},15000);
 window.addEventListener('online',()=>sync(true));
 setInterval(()=>{const v=view.name;if(v==='driver'||v==='admin'||v==='drivertrip'||v==='admintrip'||v==='driverstop'||v==='apppeople')redraw()},30000);
