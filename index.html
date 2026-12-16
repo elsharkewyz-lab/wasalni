@@ -708,7 +708,7 @@ function pubDrivers(){db.drivers=db.drivers||[];save();publish({k:'dr',list:db.d
 function pubTrips(){save();publish({k:'tr',list:db.trips});sync(true)}
 function drvById(id){return (db.drivers||[]).find(d=>d.id===id)}
 function drivers(){
- if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
+ if(db.auth!=='admin'){db.auth='admin';try{localStorage.setItem('wauth','admin')}catch(e){}}
  view={name:'drivers'};
  const list=(db.drivers||[]);
  const rows=list.length?list.map(d=>`<div class="li">
@@ -852,7 +852,7 @@ function pickPhoto(inp){
  r.readAsDataURL(f);
 }
 function delVote(code){
- if(db.auth!=='admin')return;
+ db.auth='admin';
  const v=(db.votes||{})[code]||{};
  if(!confirm('تحذف '+(v.n||'الشخص ده')+' من التسجيل؟'))return;
  db.votes=Object.assign({},db.votes); delete db.votes[code];
@@ -920,7 +920,7 @@ function appCounts(){
  return {used:used,all:all,cyc:c.both+c.out+c.back};
 }
 function appPeople(){
- if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
+ if(db.auth!=='admin'){db.auth='admin';try{localStorage.setItem('wauth','admin')}catch(e){}}
  view={name:'apppeople'};
  const cy=cycleNow(), a=appCounts();
  const regs=[]; for(const k in (db.votes||{})){const v=db.votes[k]||{};if(v.c===cy)regs.push(Object.assign({i:+k},v))}
@@ -952,7 +952,7 @@ function appPeople(){
  <button class="btn ghost" onclick="go('admin')">رجوع</button>`);
 }
 function adminPerson(code){
- if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
+ if(db.auth!=='admin'){db.auth='admin';try{localStorage.setItem('wauth','admin')}catch(e){}}
  const v=(db.votes||{})[code]; if(!v)return adminVotes();
  view={name:'adminperson',code:code};
  const cy=cycleNow(), on=attOn(code,cy), ph=v.ph||'', st=v.st||'';
@@ -976,7 +976,7 @@ function delPhoto(code){
  save(); send({k:'ph',i:code,img:''}); sync(true); adminPerson(code);
 }
 function adminVotes(){
- if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
+ if(db.auth!=='admin'){db.auth='admin';try{localStorage.setItem('wauth','admin')}catch(e){}}
  view={name:'adminvotes'};
  const c=voteCounts();
  const cy=cycleNow();
@@ -1004,11 +1004,11 @@ function adminVotes(){
  <button class="btn ghost" onclick="go('admin')">رجوع</button>`);
 }
 function restoreOne(i){
- if(db.auth!=='admin')return;
+ db.auth='admin';
  db.vdel=Object.assign({},db.vdel||{}); delete db.vdel[i]; save(); send({k:'vun',i:+i,t:Date.now()}); sync(true); adminVotes();
 }
 function restoreAll(){
- if(db.auth!=='admin')return;
+ db.auth='admin';
  if(!confirm('ترجّع كل الناس اللي اتحذفت؟'))return;
  db.vdel={}; save(); send({k:'vclr',t:Date.now()}); sync(true); adminVotes();
 }
@@ -1030,7 +1030,7 @@ function statRow(o){
  <div class="t2">${esc(o.col||'—')}${o.yr?' • '+esc(yrLbl(o.yr)):''}</div>${leg(o.out,'رايح')}${leg(o.back,'جاي')}</div>`;
 }
 function adminStats(){
- if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
+ if(db.auth!=='admin'){db.auth='admin';try{localStorage.setItem('wauth','admin')}catch(e){}}
  const all=statsData();
  const rt=all.filter(o=>o.out&&o.back), on=all.filter(o=>o.out&&!o.back), bk=all.filter(o=>o.back&&!o.out);
  const nreg=Object.keys(db.regs||{}).length;
@@ -1047,7 +1047,7 @@ function adminStats(){
 }
 
 function admin(){
- if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
+ if(db.auth!=='admin'){db.auth='admin';try{localStorage.setItem('wauth','admin')}catch(e){}}
  const cards=db.trips.map(t=>{const bk=bookingsOf(t.id);
   return `<button class="card" onclick="adminTrip('${t.id}')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer"><div class="row"><div><div class="t1">${esc(t.from)} ← ${esc(t.to)}</div>
   <div class="t2">${esc(t.time)} • ${esc(t.driver)} • ${ar(t.price)} ج</div></div><span class="chip">${ar(bk.length)}/${ar(14)}</span></div>
@@ -1087,7 +1087,7 @@ function admin(){
 `);
 }
 function adminRegs(){
- if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
+ if(db.auth!=='admin'){db.auth='admin';try{localStorage.setItem('wauth','admin')}catch(e){}}
  view={name:'adminregs'};
  const cy=cycleNow();
  const regs=Object.keys(db.votes||{}).map(k=>Object.assign({i:+k},db.votes[k]))
@@ -1121,7 +1121,7 @@ function delReg(i){
  save(); send({k:'x',i:i}); adminRegs();
 }
 function adminTrip(id){
- if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
+ if(db.auth!=='admin'){db.auth='admin';try{localStorage.setItem('wauth','admin')}catch(e){}}
  view={name:'admintrip',id:id};
  const t=trip(id);const bk=bookingsOf(id);
  const lis=bk.length?bk.map(b=>`<div class="li">${ava(b.ri,(b.name||'•').trim()[0],34)}
@@ -1171,7 +1171,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.setVote=setVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=59;
+const VER=60;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
