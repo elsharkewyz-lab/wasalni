@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="108">
-<!-- ver 108 -->
+<meta name="app-ver" content="109">
+<!-- ver 109 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -258,6 +258,10 @@ function brand(role){const staff=(role==='السواق'||role==='الأدمن');
 <div style="display:flex;align-items:center;gap:8px">${staff?`<span class="chip" style="font-size:13px">${nowStr()}</span>`:''}<div class="role">${role}</div></div></div>`}
 function trip(id){return db.trips.find(t=>t.id===id)}
 function bookingsOf(id){return db.bookings.filter(b=>b.tripId===id)}
+function tripHead(t){
+ const f=(t&&t.from)||'فاقوس', to=(t&&t.to)||'جامعة الزقازيق الأهلية', d=(t&&t.dir)||'out';
+ return d==='both'?f+' ⇄ '+to:(d==='back'?to+' ← '+f:f+' ← '+to);
+}
 function tripBuses(t){if(!t)return[]; if(!t.buses||!t.buses.length)t.buses=[{id:t.id+'-b1',drv:''}]; return t.buses}
 function bookingsOfBus(tid,bid){const t=trip(tid); const first=tripBuses(t)[0]; return (db.bookings||[]).filter(b=>b.tripId===tid&&(b.bus||(first&&first.id))===bid)}
 function seatsIn(tid,bid){return bookingsOfBus(tid,bid).reduce((s,b)=>s+(+b.seats||1),0)}
@@ -570,7 +574,7 @@ function student(){
  list=list.filter(t=>have.indexOf(t.id)<0);
  const cards=list.map(t=>{const n=bookingsOf(t.id).length;
   return `<button class="card" onclick="seats('${t.id}')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer">
-  <div class="row"><div><div class="t1">${esc(t.from)} ← ${esc(t.to)}</div><div class="t2">${esc(t.time)}</div></div>
+  <div class="row"><div><div class="t1">${esc(tripHead(t))}</div><div class="t2">${esc(t.time)}</div></div>
   ${ROUND?'':`<div class="price">${ar(priceFor(t))}<span style="font-size:12px">ج</span></div>`}</div>
   <div class="divider"></div>
   <div class="row"><span class="chip">${ar(14-n)} كراسي فاضية</span><span class="chip grey">${dirlbl(t.dir)}</span></div></button>`}).join('');
@@ -750,7 +754,7 @@ function driver(){
  <h2>الوصول</h2>
  ${(db.trips||[]).map(t=>`<div class="card" style="margin-top:10px">
    <div class="row"><div><div class="t1" style="font-size:15px">${esc(t.time||'')}</div>
-   <div class="t2">${esc(t.from||'')} ← ${esc(t.to||'')}${t.arrived?' • وصل '+tsStr(t.arrived):''}</div></div>
+   <div class="t2">${esc(tripHead(t))}${t.arrived?' • وصل '+tsStr(t.arrived):''}</div></div>
    ${t.arrived?'<span class="chip" style="border-color:rgba(53,211,143,.5);color:#7be8b4">وصل</span>':''}</div>
    <button class="btn${t.arrived?' ghost':''}" onclick="setArrived('${t.id}',${t.arrived?'false':'true'})" style="margin-top:10px${t.arrived?';color:#ff9d9d':''}">${t.arrived?'إلغاء الوصول':'وصلت ✓'}</button></div>`).join('')||'<div class="card"><div class="t2">مفيش رحلات</div></div>'}
  <button class="btn ghost" onclick="go('home')">رجوع</button>`);
@@ -849,7 +853,7 @@ function delDriver(id){
 function delTrip(id){
  const t=trip(id); if(!t)return;
  if(bookingsOf(id).length)return alert('في حجوزات على الرحلة دي — احذفها الأول');
- if(!confirm('تحذف رحلة '+t.from+' ← '+t.to+'؟'))return;
+ if(!confirm('تحذف رحلة '+tripHead(t)+'؟'))return;
  db.trips=db.trips.filter(x=>x.id!==id);
  pubTrips();go('admin');
 }
@@ -1355,7 +1359,7 @@ function adminStats(){
 function admin(){
  if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
  const cards=db.trips.map(t=>{const bk=bookingsOf(t.id);
-  return `<button class="card" onclick="adminTrip('${t.id}')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer"><div class="row"><div><div class="t1">${esc(t.from)} ← ${esc(t.to)}</div>
+  return `<button class="card" onclick="adminTrip('${t.id}')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer"><div class="row"><div><div class="t1">${esc(tripHead(t))}</div>
   <div class="t2">${esc(t.time)} • ${esc(t.driver)} • ${ar(t.price)} ج</div></div><span class="chip">${ar(bk.length)}/${ar(14)}</span></div>
   <div class="divider"></div><div class="row"><span class="chip ${t.started?'':'grey'}">${t.started?'متحرك':'واقف'}</span>
   <span class="t2">${ar(t.stops.length)} محطات</span></div></button>`}).join('');
@@ -1434,7 +1438,7 @@ function adminTrip(id){
   <div style="flex:1"><div class="t1" style="font-size:14px">${esc(b.name)}</div><div class="t2">${esc(b.stop)} • باص ${ar(tripBuses(t).findIndex(x=>x.id===(b.bus||tripBuses(t)[0].id))+1)} • كرسي ${ar(b.seat)}</div></div>
   <input type="number" min="1" max="14" value="${+(b.seats||1)}" onchange="setSeats('${b.id}',this.value)" style="width:58px;text-align:center;font-weight:900">
   <button class="chip grey" style="border:0;font-family:inherit" onclick="removeBooking('${b.id}')">حذف</button></div>`).join(''):'<div class="t2">مفيش حجوزات</div>';
- $(brand('الأدمن')+`<h1 style="font-size:22px">${esc(t.from)} ← ${esc(t.to)}</h1>
+ $(brand('الأدمن')+`<h1 style="font-size:22px">${esc(tripHead(t))}</h1>
  <div class="sub">${esc(t.time)} • ${esc(t.driver)}</div>
  <div class="row" style="margin-top:14px;gap:10px">
   <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900;color:var(--gold)">${ar(tripTaken(t))}</div><div class="t2">حاجز</div></div>
@@ -1507,7 +1511,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=108;
+const VER=109;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
