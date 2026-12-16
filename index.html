@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="141">
-<!-- ver 141 -->
+<meta name="app-ver" content="142">
+<!-- ver 142 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -1390,17 +1390,35 @@ function logApp(force){
 function delApp(id){if(db.auth!=='admin')return;db.apps=Object.assign({},db.apps||{});delete db.apps[id];save();publish({k:'apd',id:id});adminApps()}
 function unseenApps(){const seen=+(db.appsSeen||0);return Object.keys(db.apps||{}).filter(k=>((db.apps[k]||{}).t||0)>seen).length}
 function markAppsSeen(){db.appsSeen=Date.now();save();adminApps()}
+async function adminCodes(){
+ if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
+ view={name:'admincodes'};
+ let list=[];try{const r=await sbRpc('admin_codes',{pw:SBADMIN});list=(r&&r.codes)||[]}catch(e){}
+ const nm=i=>{const v=(db.votes||{})[i]||{};const g=(db.regs||{})[i]||{};return (v.n||g.name||'').trim()};
+ const cells=list.map(o=>{const n=nm(o.idx);return `<div class="li"><div style="flex:1"><div class="t1" style="font-size:14px">كود ${ar(o.idx+1)}</div><div class="t2">${esc(n||'فاضي')}</div></div><span class="chip" style="font-family:monospace;letter-spacing:1px">${esc(o.code||'—')}</span></div>`}).join('');
+ $(brand('الأدمن')+`<h1 style="font-size:22px">أكواد الطلبة</h1><div class="sub">${ar(list.length)} كود • الأكواد دي بس اللي شغالة دلوقتي</div>
+ <button class="btn ghost" onclick="copyCodes()">انسخ كل الأكواد</button>
+ <div style="margin-top:10px">${cells||'<div class="t2">مقدرتش أجيب الأكواد دلوقتي.</div>'}</div>`);
+ window._codes=list;
+}
+function copyCodes(){
+ const l=window._codes||[];const t=l.map(o=>'كود '+(o.idx+1)+': '+(o.code||'')).join('\n');
+ try{navigator.clipboard.writeText(t);alert('اتنسخوا.')}catch(e){alert(t)}
+}
 function adminApps(){
  if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
  view={name:'adminapps'};
  const seen=+(db.appsSeen||0);
  const list=Object.keys(db.apps||{}).map(k=>Object.assign({id:k},db.apps[k]||{})).sort((a,b)=>(b.t||0)-(a.t||0));
  const rows=list.length?list.map(a=>{
-  const nm=a.n||'فتح التطبيق بس';
+  const vv=(a.code!=null?(db.votes||{})[a.code]:null)||{};
+  const rg=(a.code!=null?((db.regs||{})[a.code]||{}):{});
+  const nm=(a.n||vv.n||rg.name||'').trim()||'فتح التطبيق بس';
+  const okCode=(a.code!=null&&+a.code>=0&&+a.code<=50);
   const when=(function(t){if(!t)return '';const d=new Date(t);return ar(d.getDate())+'/'+ar(d.getMonth()+1)+' • '+ar(d.getHours())+':'+String(d.getMinutes()).padStart(2,'0')})(a.t);
   return `<div class="li">${ava(a.code==null?0:a.code,(nm||'•').trim()[0],40)}<div style="flex:1"><div class="t1" style="font-size:14px">${esc(nm)}${(a.t||0)>seen?' <span style="color:#FFC24B">•</span>':''}</div>
   <div class="t2">${a.ph?`<a href="tel:${esc(a.ph)}" style="color:#FFC24B;text-decoration:none">${esc(a.ph)}</a>`:'مفيش رقم'}${a.st?' • '+esc(a.st):''}</div>
-  <div class="t2">${when}${a.code!=null?' • كود '+ar(a.code+1):''}</div></div>
+  <div class="t2">${when}${okCode?' • كود '+ar(+a.code+1):''}</div></div>
   <span class="chip ${a.inst?'':'grey'}" style="${a.inst?'border-color:rgba(53,211,143,.5);color:#7be8b4':''}">${a.inst?'متسطّب':'فتح بس'}</span>
   <span class="chip" onclick="delApp('${a.id}')" style="cursor:pointer;border-color:rgba(255,120,120,.5);color:#ff9d9d">حذف</span></div>`}).join(''):'<div class="t2">لسه محدش فتح التطبيق</div>';
  const inst=list.filter(a=>a.inst).length;
@@ -1714,6 +1732,7 @@ function admin(){
  <button class="card" onclick="go('adminstats')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer;margin-top:10px"><div class="row">
   <div><div class="t1">الإحصائيات</div><div class="t2">كام واحد سجل وكام واحد حجز — رايح جاي / رايح / جاي</div></div>
   <span class="price">${ar(nbook)}</span></div></button>
+ <button class="card" onclick="adminCodes()" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer;margin-top:10px"><div class="row"><div><div class="t1">أكواد الطلبة</div><div class="t2">الأكواد الحالية اللي بتتدي للطلبة</div></div><span class="price">🔑</span></div></button>
  <button class="card" onclick="adminSecurity()" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer;margin-top:10px"><div class="row"><div><div class="t1">الباسوردات</div><div class="t2">غيّر باسورد الأدمن والسواق</div></div><span class="price">🔒</span></div></button>
  <h1>الرحلات</h1>${cards}
  <h2>إضافة رحلة</h2>
@@ -1844,7 +1863,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=141;
+const VER=142;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1871,7 +1890,7 @@ function checkVer(){
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
- const SWV='141';
+ const SWV='142';
  try{
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     const ping=()=>{try{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({ver:SWV})}catch(e){}};
