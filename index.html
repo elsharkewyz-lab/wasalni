@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="144">
-<!-- ver 144 -->
+<meta name="app-ver" content="145">
+<!-- ver 145 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -285,7 +285,7 @@ function ensureBoth(pub){
      buses:[{id:'t-both-b1',drv:''}]};
   db.trips=(db.trips||[]).concat([b]); save();
  }
- if(pub){const now=Date.now();if(!window.__bothPubAt||now-window.__bothPubAt>60000){window.__bothPubAt=now;try{pubTrips()}catch(e){}}}
+ if(pub){const now=Date.now();if(!window.__bothPubAt||now-window.__bothPubAt>60000){window.__bothPubAt=now;try{pubTrips(b)}catch(e){}}}
  return b;
 }
 function tripHead(t){
@@ -562,6 +562,12 @@ async function adminRoute(obj){
  if(k==='ro'){await adminDo('state_set',{k:'regOpen',v:{on:!!obj.on,t:obj.t||Date.now()}});return true}
  if(k==='cy'){await adminDo('state_set',{k:'cycle',v:{n:obj.n||0,t:obj.t||Date.now()}});return true}
  if(k==='apd'){await adminDo('app_del',{id:obj.id});return true}
+ if(k==='tr1'&&obj.t&&obj.t.id){
+  const t=obj.t;
+  await adminDo('trip_upsert',{id:t.id,dir:t.dir||'out',from_:t.from||'فاقوس',to_:t.to||'جامعة الزقازيق الأهلية',time:t.time||'',price:+t.price||0,driver:t.driver||'',plate:t.plate||'',phone:t.phone||'',stops:t.stops||STOPS.slice(),started:!!t.started,arrived:!!t.arrived,buses:t.buses||[],price_set:!!t.priceSet});
+  return true;
+ }
+ if(k==='trd'&&obj.id){await adminDo('trip_del',{id:obj.id});return true}
  if(k==='tr'){
   const keep=new Set((obj.list||[]).map(t=>t.id));
   for(const t of (obj.list||[])) await adminDo('trip_upsert',{id:t.id,dir:t.dir||'out',from_:t.from||'فاقوس',to_:t.to||'جامعة الزقازيق الأهلية',time:t.time||'',price:+t.price||0,driver:t.driver||'',plate:t.plate||'',phone:t.phone||'',stops:t.stops||STOPS.slice(),started:!!t.started,arrived:!!t.arrived,buses:t.buses||[],price_set:!!t.priceSet});
@@ -1045,13 +1051,20 @@ function driverTrip(id){
 }
 function toggleStart(id){const t=trip(id);t.started=!t.started;save();driverTrip(id)}
 function pubDrivers(){db.drivers=db.drivers||[];save();publish({k:'dr',list:db.drivers});sync(true)}
-function pubTrips(){if(db.auth!=='admin')return;if(!(db.trips||[]).length)return;save();publish({k:'tr',list:db.trips});sync(true)}
+function pubTrips(t){
+ if(db.auth!=='admin')return;
+ save();
+ const one=(t&&t.id)?t:(view&&view.name==='admintrip'?trip(view.id):null);
+ if(!one)return;
+ publish({k:'tr1',t:one});
+ sync(true);
+}
 function pubTripState(t){
  if(!t)return;
  save();
  if(SBDRIVER||db.auth==='driver'){sbRpc('driver_apply',{pw:SBDRIVER,kind:'trip_state',payload:{id:t.id,started:!!t.started,arrived:!!t.arrived}}).then(()=>sync(true)).catch(()=>{sync(true)});return}
  if(SBADMIN){adminDo('trip_upsert',{id:t.id,dir:t.dir||'out',from_:t.from,to_:t.to,time:t.time,price:+t.price||0,driver:t.driver,plate:t.plate,phone:t.phone||'',stops:t.stops||STOPS.slice(),started:!!t.started,arrived:!!t.arrived,buses:t.buses||[],price_set:!!t.priceSet}).then(()=>sync(true));return}
- publish({k:'tr',list:db.trips});
+ publish({k:'tr1',t:t});
 }
 function drvById(id){return (db.drivers||[]).find(d=>d.id===id)}
 function drivers(){
@@ -1089,7 +1102,7 @@ function editDriver(id){
  db.drivers=(db.drivers||[]).map(x=>x.id===id?Object.assign({},x,{name:name.trim()||x.name,phone:phone.trim(),plate:plate.trim()}):x);
  const old=d.name;
  if(old&&old!==name.trim())db.trips=db.trips.map(t=>t.driver===old?Object.assign({},t,{driver:name.trim()}):t);
- pubDrivers();pubTrips();drivers();
+ pubDrivers();(db.trips||[]).filter(t=>t.driver===name.trim()).forEach(t=>pubTrips(t));drivers();
 }
 function delDriver(id){
  const d=drvById(id); if(!d)return;
@@ -1103,7 +1116,9 @@ function delTrip(id){
  if(!confirm('تحذف رحلة '+tripHead(t)+'؟'))return;
  if((t.dir||'')==='both')db.bothDeleted=true;
  db.trips=db.trips.filter(x=>x.id!==id);
- pubTrips();go('admin');
+ if(SBADMIN)adminDo('trip_del',{id:id}).then(()=>sync(true));
+ else publish({k:'trd',id:id});
+ go('admin');
 }
 function saveTrip(id){
  const g=x=>((document.getElementById(x)||{}).value||'').trim();
@@ -1113,7 +1128,7 @@ function saveTrip(id){
  t.driver=g('e_driver')||t.driver;
  t.plate=g('e_plate')||t.plate;
  db.trips=db.trips.map(x=>x.id===id?t:x);
- pubTrips();adminTrip(id);
+ pubTrips(t);adminTrip(id);
 }
 
 const VOPTS=[['both','رايح و جاي'],['out','رايح فقط'],['back','جاي فقط']];
@@ -1845,7 +1860,7 @@ function addBus(tid){
  if(db.auth!=='admin')return;
  const t=trip(tid); if(!t)return;
  t.buses=tripBuses(t).concat([{id:t.id+'-b'+Date.now().toString(36),drv:''}]);
- db.trips=db.trips.map(x=>x.id===tid?t:x); save(); pubTrips(); adminTrip(tid);
+ db.trips=db.trips.map(x=>x.id===tid?t:x); save(); pubTrips(t); adminTrip(tid);
 }
 function delBus(tid,bid){
  if(db.auth!=='admin')return;
@@ -1854,7 +1869,7 @@ function delBus(tid,bid){
  if(bookingsOfBus(tid,bid).length&&!confirm('الباص فيه حاجزين — أأكد الحذف؟'))return;
  t.buses=tripBuses(t).filter(b=>b.id!==bid);
  db.bookings=(db.bookings||[]).filter(b=>!(b.tripId===tid&&b.bus===bid));
- db.trips=db.trips.map(x=>x.id===tid?t:x); save(); pubTrips(); sync(true); adminTrip(tid);
+ db.trips=db.trips.map(x=>x.id===tid?t:x); save(); pubTrips(t); sync(true); adminTrip(tid);
 }
 function removeBooking(bid){publish({k:'c',id:bid});sync(true);setTimeout(()=>{if(view.name==='admintrip')adminTrip(view.id)},400)}
 function addTrip(){
@@ -1862,7 +1877,7 @@ function addTrip(){
  const t={id:'t'+Date.now(),dir:g('a_dir')||'out',from:g('a_from')||'فاقوس',to:g('a_to')||'جامعة الزقازيق',
   time:g('a_time')||'—',price:+g('a_price')||130,driver:g('a_driver')||'السواق',
   plate:'هايس أبيض',phone:'',stops:STOPS.slice(),started:false};
- db.trips.push(t);save();admin();
+ db.trips.push(t);save();pubTrips(t);admin();
 }
 function go(v){
  if(v==='home'){view={name:'home'};home()}
@@ -1881,7 +1896,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=144;
+const VER=145;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1908,7 +1923,7 @@ function checkVer(){
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
- const SWV='144';
+ const SWV='145';
  try{
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     const ping=()=>{try{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({ver:SWV})}catch(e){}};
