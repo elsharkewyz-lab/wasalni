@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="112">
-<!-- ver 112 -->
+<meta name="app-ver" content="113">
+<!-- ver 113 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -226,7 +226,13 @@ function load(){let _o=null;try{const r=localStorage.getItem(LS);if(r)_o=JSON.pa
 function save(){try{localStorage.setItem(LS,JSON.stringify(db))}catch(e){}}
 const el=document.getElementById('app');
 let _rv='';
-const $=h=>{const keep=window.scrollY,same=(_rv===view.name);el.innerHTML=h;if(same){window.scrollTo(0,keep)}else{window.scrollTo(0,0);_rv=view.name}};
+const $=h=>{const keep=window.scrollY,same=(_rv===view.name);
+ const ae=document.activeElement;
+ const f=(ae&&ae.tagName==='INPUT'&&ae.id)?{id:ae.id,v:ae.value,s:ae.selectionStart,e:ae.selectionEnd}:null;
+ el.innerHTML=h;
+ if(f){const n=document.getElementById(f.id);
+  if(n){if(n.value!==f.v)n.value=f.v;try{n.focus();n.setSelectionRange(f.s,f.e)}catch(_){}}}
+ if(same){window.scrollTo(0,keep)}else{window.scrollTo(0,0);_rv=view.name}};
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 
 function setCookie(k,v){try{document.cookie=k+'='+encodeURIComponent(v)+';path=/;max-age=31536000;SameSite=Lax'}catch(e){}}
@@ -258,6 +264,20 @@ function brand(role){const staff=(role==='السواق'||role==='الأدمن');
 <div style="display:flex;align-items:center;gap:8px">${staff?`<span class="chip" style="font-size:13px">${nowStr()}</span>`:''}<div class="role">${role}</div></div></div>`}
 function trip(id){return db.trips.find(t=>t.id===id)}
 function bookingsOf(id){return db.bookings.filter(b=>b.tripId===id)}
+function bothTrip(){return (db.trips||[]).find(t=>(t.dir||'')==='both')||null}
+function roundPrice(){const b=bothTrip();return (b&&+b.price)?+b.price:BOTH}
+function ensureBoth(pub){
+ if(db.bothDeleted)return null;
+ let b=bothTrip();
+ if(!b){
+  b={id:'t-both',dir:'both',from:'جامعة الزقازيق الأهلية',to:'فاقوس',time:'٤:٣٠ عصراً',price:BOTH,
+     driver:'محمد السواق',plate:'هايس أبيض',phone:'',stops:STOPS.slice(),started:false,
+     buses:[{id:'t-both-b1',drv:''}]};
+  db.trips=(db.trips||[]).concat([b]); save();
+ }
+ if(pub){const now=Date.now();if(!window.__bothPubAt||now-window.__bothPubAt>60000){window.__bothPubAt=now;try{pubTrips()}catch(e){}}}
+ return b;
+}
 function tripHead(t){
  const f=(t&&t.from)||'فاقوس', to=(t&&t.to)||'جامعة الزقازيق الأهلية', d=(t&&t.dir)||'out';
  return d==='both'?f+' ⇄ '+to:(d==='back'?to+' ← '+f:f+' ← '+to);
@@ -297,7 +317,7 @@ function clearMine(){db.mineIds=[];db.mine='';try{localStorage.removeItem('wmids
 function needReturn(){const all=mineAll();if(!all.length)return false;const d=all[0]?trip(all[0].tripId):null;if(!d)return false;const hasOpp=all.some(b=>{const bt=trip(b.tripId);return bt&&(bt.dir||'out')!==(d.dir||'out')});return (db.mineIds||[]).length<2&&!hasOpp}
 function myTotal(){return mineAll().reduce((s,b)=>s+(b.paid||(trip(b.tripId)||{}).price||0),0)}
 function totalCard(b){const n=mineAll().length;
- if(ROUND)return `<div class="card row"><span class="t2">إجمالي رايح جاي</span><span class="price">${ar(BOTH)}<span style="font-size:12px">ج</span></span></div>`;
+ if(ROUND)return `<div class="card row"><span class="t2">إجمالي رايح جاي</span><span class="price">${ar(roundPrice())}<span style="font-size:12px">ج</span></span></div>`;
  return `<div class="card row"><span class="t2">سعر الرحلة</span><span class="price">${ar(myTotal())}<span style="font-size:12px">ج</span></span></div>`}
 function priceFor(t){if(t&&t.priceSet&&+t.price)return +t.price;const hasOpp=mineAll().some(b=>{const bt=trip(b.tripId);return bt&&(bt.dir||'out')!==(t.dir||'out')});return hasOpp?ONE-RT:ONE}
 
@@ -407,7 +427,7 @@ async function sync(force){
   }
   if(drvList)db.drivers=drvList.map(x=>({id:x.id,name:x.name||'',phone:x.phone||'',plate:x.plate||''}));
   if(tripList&&tripList.length)db.trips=tripList.map(t=>Object.assign({},t,{stops:(t.stops&&t.stops.length)?t.stops:STOPS.slice()}));
-  SYNC=true; LASTSYNC=Date.now(); save();
+  SYNC=true; LASTSYNC=Date.now(); try{ensureBoth(true)}catch(e){} save();
   const missB=db.bookings.some(b=>!remote.has(b.id));
   const missU=[...usedAll].some(i=>!used.has(i));
   const missC=[...cancelAll].some(id=>!cancel.has(id));
@@ -452,6 +472,8 @@ function reReg(){
 }
 let lastSeatCount=-1;
 function redraw(){
+ const ae=document.activeElement;
+ if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT')&&ae.id)return;   /* he is typing: leave the form alone */
  const v=view.name;
  if(v==='login'||v==='profile')return;
  if(v==='seats'){const t=trip(draft.tripId);const n=t?bookingsOf(t.id).length:-1;if(n===lastSeatCount)return;lastSeatCount=n;}
@@ -507,7 +529,7 @@ function direction(){
  <div class="small" style="margin-top:8px">بيتسجل لوحده مع حجزك، وتقدر تغيّره من «صوّت».</div></div>`})()}
  <div style="margin-top:16px;display:flex;flex-direction:column;gap:12px">
   <button class="card row" onclick="setDir('both')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer">
-   <span style="font-size:18px;font-weight:900">رايح جاي</span><span class="chip">${ar(BOTH)} ج</span></button>
+   <span style="font-size:18px;font-weight:900">رايح جاي</span><span class="chip">${ar(roundPrice())} ج</span></button>
   <button class="card row" onclick="setDir('out')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer">
    <span style="font-size:18px;font-weight:900">رايح فقط</span><span class="chip">${ar(ONE)} ج</span></button>
   <button class="card row" onclick="setDir('back')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer">
@@ -578,7 +600,7 @@ function student(){
   ${ROUND?'':`<div class="price">${ar(priceFor(t))}<span style="font-size:12px">ج</span></div>`}</div>
   <div class="divider"></div>
   <div class="row"><span class="chip">${ar(14-n)} كراسي فاضية</span><span class="chip grey">${dirlbl(t.dir)}</span></div></button>`}).join('');
- const rtCard=ROUND?`<div class="card row" style="margin-bottom:12px"><span class="t1">رايح جاي</span><span class="price">${ar(BOTH)}<span style="font-size:12px">ج</span></span></div>`:'';
+ const rtCard=ROUND?`<div class="card row" style="margin-bottom:12px"><span class="t1">رايح جاي</span><span class="price">${ar(roundPrice())}<span style="font-size:12px">ج</span></span></div>`:'';
  $(brand('طالب')+`<h1>أهلاً بيك</h1><div class="sub">اختار رحلتك</div>${rtCard}${cards||'<div class="card t2">مفيش رحلات في الاتجاه ده</div>'}
  <div class="small">${SYNC?'الحجوزات متزامنة بين كل الموبايلات':'بيتم الاتصال…'}</div>
  <button class="btn ghost" onclick="go('direction')">رجوع</button>`);
@@ -618,8 +640,8 @@ function render(){
  <label style="display:block;margin-top:12px">هتركب من فين؟</label>
  <select id="st" onchange="draft.stop=this.value"><option value="">اختار المحطة</option>
  ${t.stops.map(s=>`<option ${draft.stop===s?'selected':''}>${esc(s)}</option>`).join('')}</select></div>
- <div class="card row"><span class="t2">${ROUND?(mineAll().length?'الرحلة التانية':'سعر رايح جاي'):'سعر الكرسي'}</span><span class="price">${ROUND?(mineAll().length?'ضمن الـ'+ar(BOTH):ar(BOTH)):ar(priceFor(t))}<span style="font-size:12px">ج</span></span></div>
- ${ROUND?(mineAll().length?'<div class="small" style="color:#FFC24B">دي رحلة الرجوع — ضمن الـ'+ar(BOTH)+' ج</div>':''):''}
+ <div class="card row"><span class="t2">${ROUND?(mineAll().length?'الرحلة التانية':'سعر رايح جاي'):'سعر الكرسي'}</span><span class="price">${ROUND?(mineAll().length?'ضمن الـ'+ar(roundPrice()):ar(roundPrice())):ar(priceFor(t))}<span style="font-size:12px">ج</span></span></div>
+ ${ROUND?(mineAll().length?'<div class="small" style="color:#FFC24B">دي رحلة الرجوع — ضمن الـ'+ar(roundPrice())+' ج</div>':''):''}
  <button class="btn" onclick="confirmBook()">${draft.seat?('أكّد كرسي '+ar(draft.seat)):'اختار كرسي الأول'}</button>
  <button class="btn ghost" onclick="go('student')">رجوع</button>
  <div class="small">${SYNC?'متزامن • بيتحدث لوحده':'بيتم الاتصال…'}</div>`);
@@ -853,6 +875,7 @@ function delTrip(id){
  const t=trip(id); if(!t)return;
  if(bookingsOf(id).length)return alert('في حجوزات على الرحلة دي — احذفها الأول');
  if(!confirm('تحذف رحلة '+tripHead(t)+'؟'))return;
+ if((t.dir||'')==='both')db.bothDeleted=true;
  db.trips=db.trips.filter(x=>x.id!==id);
  pubTrips();go('admin');
 }
@@ -901,7 +924,7 @@ function vote(){
  const stExp=!!window._stExp;
  const btns=VOPTS.map(([d,lbl])=>`<button class="card row" onclick="selVote('${d}')" style="width:100%;text-align:right;font-family:inherit;cursor:pointer;border-color:${selD===d?'#FFC24B':'rgba(255,194,75,.28)'};background:${selD===d?'rgba(255,194,75,.18)':'rgba(255,255,255,.06)'}">
   <span class="t1" style="font-size:18px">${lbl}</span>
-  <span style="display:flex;align-items:center;gap:8px"><span class="price">${ar(d==='both'?BOTH:ONE)}<span style="font-size:12px">ج</span></span><span class="chip">${ar(c[d])} صوت</span></span></button>`).join('');
+  <span style="display:flex;align-items:center;gap:8px"><span class="price">${ar(d==='both'?roundPrice():ONE)}<span style="font-size:12px">ج</span></span><span class="chip">${ar(c[d])} صوت</span></span></button>`).join('');
  $(brand('طالب')+`<h1 style="font-size:26px">رايح ولا جاي؟</h1>
  <div style="margin-top:16px;display:flex;flex-direction:column;gap:12px">${btns}</div>
  <div class="card" style="margin-top:14px;display:flex;flex-direction:column;gap:10px">
@@ -1357,6 +1380,7 @@ function adminStats(){
 
 function admin(){
  if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
+ try{ensureBoth(true)}catch(e){}
  const cards=db.trips.map(t=>{const bk=bookingsOf(t.id);
   return `<button class="card" onclick="adminTrip('${t.id}')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer"><div class="row"><div><div class="t1">${esc(tripHead(t))}</div>
   <div class="t2">${esc(t.time)} • ${esc(t.driver)} • ${ar(t.price)} ج</div></div><span class="chip">${ar(bk.length)}/${ar(14)}</span></div>
@@ -1384,7 +1408,7 @@ function admin(){
  <h1>الرحلات</h1>${cards}
  <h2>إضافة رحلة</h2>
  <div class="card">
-  <label>نوع الرحلة</label><select id="a_dir"><option value="out">رايح (للجامعة)</option><option value="back">جاي (لفاقوس)</option></select>
+  <label>نوع الرحلة</label><select id="a_dir"><option value="out">رايح (للجامعة)</option><option value="back">جاي (لفاقوس)</option><option value="both">رايح و جاي (ذهاب وعودة)</option></select>
   <label style="display:block;margin-top:10px">من</label><input id="a_from" value="فاقوس">
   <label style="display:block;margin-top:10px">إلى</label><input id="a_to" value="جامعة الزقازيق الأهلية">
   <label style="display:block;margin-top:10px">الميعاد</label><input id="a_time" placeholder="مثال: ٣:٠٠ عصراً">
@@ -1510,7 +1534,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=112;
+const VER=113;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1537,7 +1561,7 @@ function checkVer(){
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
- const SWV='112';
+ const SWV='113';
  try{
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     const ping=()=>{try{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({ver:SWV})}catch(e){}};
