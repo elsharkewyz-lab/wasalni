@@ -800,11 +800,7 @@ function vote(){
  <div style="margin-top:16px;display:flex;flex-direction:column;gap:12px">${btns}</div>
  ${(function(){try{return ('Notification' in window)&&Notification.permission==='default'?'<button class="btn ghost" onclick="askNotify()">فعّل الإشعارات</button>':''}catch(e){return ''}})()}
  <button class="btn ghost" onclick="go('home')">رجوع</button>
- <div style="display:flex;justify-content:flex-start;margin-top:16px">
-  <div onclick="myInfo()" title="البيانات الشخصية" style="width:62px;height:62px;border-radius:50%;cursor:pointer;border:2px solid #FFC24B;background:#0d1b2a;box-shadow:0 6px 18px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;overflow:hidden">
-   ${ava(db.stu,(((db.votes||{})[db.stu]||{}).n||'•').trim()[0],58)}
-  </div>
- </div>`);
+`);
  if(window._vT)clearInterval(window._vT);
  const cy0=cy;
  window._vT=setInterval(()=>{const el=document.getElementById('vleft');if(!el||view.name!=='vote'){clearInterval(window._vT);return}
@@ -1260,7 +1256,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.setVote=setVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=77;
+const VER=78;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
