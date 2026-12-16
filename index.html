@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="148">
-<!-- ver 148 -->
+<meta name="app-ver" content="149">
+<!-- ver 149 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -560,19 +560,21 @@ function enterStudent(){
 function direction(){
  if(!stuOk()){view={name:'login'};return login()}
  if(!profOk()){view={name:'profile'};return profile()}
- const _rm=window._regMsg?`<div class="small" style="color:#ff9d9d;margin-top:8px">${esc(window._regMsg)}</div>`:'';
+ const _rm='';
  $(brand('طالب')+`<h1>رايح ولا جاي؟</h1><div class="sub">اختار نوع رحلتك</div>${_rm}
  ${(()=>{const c=voteCounts();return `<div class="card" style="margin-top:14px"><div class="row"><div class="t2">التصويت دلوقتي</div><span class="chip" onclick="vote()" style="cursor:pointer">صوّت</span></div>
  <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><span class="chip">رايح و جاي ${ar(c.both)}</span><span class="chip">رايح فقط ${ar(c.out)}</span><span class="chip">جاي فقط ${ar(c.back)}</span></div>
  <div class="small" style="margin-top:8px">بيتسجل لوحده مع حجزك، وتقدر تغيّره من «صوّت».</div></div>`})()}
- <div style="margin-top:16px;display:flex;flex-direction:column;gap:12px">
-  <button class="card row" onclick="setDir('both')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer">
+ ${(()=>{const o=isRegOpen();const st=o?'cursor:pointer':';opacity:.4;cursor:default';
+  const tap=d=>o?`onclick="setDir('${d}')"`:'disabled';
+  return `<div style="margin-top:16px;display:flex;flex-direction:column;gap:12px">
+  <button class="card row" ${tap('both')} style="width:100%;text-align:right;font-family:inherit;color:#fff;${st}">
    <span style="font-size:18px;font-weight:900">رايح جاي</span><span class="chip">${ar(roundPrice())} ج</span></button>
-  <button class="card row" onclick="setDir('out')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer">
+  <button class="card row" ${tap('out')} style="width:100%;text-align:right;font-family:inherit;color:#fff;${st}">
    <span style="font-size:18px;font-weight:900">رايح فقط</span><span class="chip">${ar(ONE)} ج</span></button>
-  <button class="card row" onclick="setDir('back')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer">
+  <button class="card row" ${tap('back')} style="width:100%;text-align:right;font-family:inherit;color:#fff;${st}">
    <span style="font-size:18px;font-weight:900">جاي فقط</span><span class="chip">${ar(ONE)} ج</span></button>
- </div>
+ </div>`})()}
  <button class="btn ghost" onclick="go('home')">رجوع</button>
  <div style="display:flex;justify-content:flex-start;margin-top:16px">
   <div onclick="myInfo()" title="البيانات الشخصية" style="width:62px;height:62px;border-radius:50%;cursor:pointer;border:2px solid #FFC24B;background:#0d1b2a;box-shadow:0 6px 18px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;overflow:hidden">
@@ -1014,7 +1016,7 @@ function voteCounts(){const c={both:0,out:0,back:0},cy=cycleNow();for(const k in
 function regState(){try{const r=db&&db.regOpen;return {on:!!(r&&r.on),t:(r&&r.t)||0}}catch(e){return {on:false,t:0}}}
 async function regKnown(){if(db.regOpen===undefined||(Date.now()-(LASTSYNC||0))>8000){try{await Promise.race([sync(true),new Promise(r=>setTimeout(r,3000))])}catch(e){}}return isRegOpen()}
 function isRegOpen(){return regState().on}
-function regClosedAlert(){return 'التسجيل قافل دلوقتي. استنى الأدمن يفتحه.'}
+function regClosedAlert(){return 'مش متاح دلوقتي. جرّب تاني بعد شوية.'}
 function toggleReg(){
  if(db.auth!=='admin')return;
  const on=!isRegOpen(), t=Date.now();
@@ -1214,8 +1216,7 @@ function selVote(d){
   return;
  }
  if(!isRegOpen()){
-  window._regMsg=regClosedAlert();
-  alert(window._regMsg);
+  window._regMsg='';
   draft.dir=d; view={name:'direction'}; direction();
   sync(true);                                  /* refresh behind him, never block the tap */
   return;
@@ -1237,7 +1238,7 @@ function chooseStop(el){
 async function confirmVote(){
  if(!stuOk()){view={name:'login'};return login()}
  const cy=cycleNow(), cur=(db.votes||{})[db.stu]||{};
- if(!(cur.c===cy&&!isDel(db.stu))&&!(await regKnown())){alert(regClosedAlert());return}
+ if(!(cur.c===cy&&!isDel(db.stu))&&!(await regKnown())){return}
  if(cur.c===cy&&!isDel(db.stu)){
   alert('انت سجلت خلاص النهاردة.');
   return;
@@ -1768,7 +1769,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=148;
+const VER=149;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1795,7 +1796,7 @@ function checkVer(){
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
- const SWV='148';
+ const SWV='149';
  try{
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     const ping=()=>{try{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({ver:SWV})}catch(e){}};
