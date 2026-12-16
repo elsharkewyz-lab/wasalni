@@ -1,12 +1,16 @@
-const C='wasalni-v165';
-const VER='165';
+const C='wasalni-v166';
+const VER='166';
 const seen=new Map();
 self.addEventListener('message',e=>{try{
   if(e.data&&e.data.ver&&e.source&&e.source.id)seen.set(e.source.id,String(e.data.ver));
 }catch(_){}});
 const ASSETS=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(
-  caches.open(C).then(c=>Promise.all(ASSETS.map(a=>c.add(new Request(a,{cache:'reload'})).catch(()=>null)))).then(()=>self.skipWaiting())
+  caches.open(C).then(async c=>{
+    let ok=0;
+    for(const a of ASSETS){ try{ await c.add(new Request(a,{cache:'reload'})); ok++ }catch(_){ } }
+    if(ok<2) throw new Error('precache failed');      /* never take over with an empty cache */
+  }).then(()=>self.skipWaiting())
 )});
 self.addEventListener('activate',e=>{e.waitUntil(
  caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k))))
