@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="89">
-<!-- ver 89 -->
+<meta name="app-ver" content="90">
+<!-- ver 90 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -802,11 +802,15 @@ function leftTxt(){const t=Math.max(0,Math.floor(cycleLeft()/1000)),h=Math.floor
 function vlabel(d){return d==='both'?'رايح و جاي':(d==='out'?'رايح فقط':'جاي فقط')}
 function isDel(i){return !!(db.vdel&&db.vdel[i])}
 function voteCounts(){const c={both:0,out:0,back:0},cy=cycleNow();for(const k in (db.votes||{})){const v=db.votes[k]||{};if(v.c!==cy)continue;if(isDel(+k))continue;if(c[v.d]!=null)c[v.d]++}return c}
+function isRegOpen(){try{const d=new Date();const t=d.getHours()*60+d.getMinutes();return t>=15*60&&t<20*60}catch(e){return true}}
+function regClosedMsg(){return 'التسجيل مقفول دلوقتي — بيفتح ٣ العصر'}
 function vote(){
  if(!stuOk()){view={name:'login'};return login()}
  view={name:'vote'};
  const cy=cycleNow(),mv=(db.votes||{})[db.stu];
  const mine=(mv&&mv.c===cy&&!isDel(db.stu))?mv:null;
+ const allowed=!!mine||isRegOpen();
+ if(!allowed)window._stExp=false;
  if(!mine&&window._stCycle!==cy){window._st='';window._stExp=false;window._stCycle=cy}
  let _pd=window._pendD; if(!_pd){try{_pd=localStorage.getItem('wpend')||''}catch(e){_pd=''}}
  const selD=_pd||(mine?mine.d:'');
@@ -814,22 +818,27 @@ function vote(){
  const prof=db.profile||{};
  const stSel=window._st||'';
  const stExp=!!window._stExp;
- const btns=VOPTS.map(([d,lbl])=>`<button class="card row" onclick="selVote('${d}')" style="width:100%;text-align:right;font-family:inherit;cursor:pointer;border-color:${selD===d?'#FFC24B':'rgba(255,194,75,.28)'};background:${selD===d?'rgba(255,194,75,.18)':'rgba(255,255,255,.06)'}">
+ const btns=VOPTS.map(([d,lbl])=>allowed?`<button class="card row" onclick="selVote('${d}')" style="width:100%;text-align:right;font-family:inherit;cursor:pointer;border-color:${selD===d?'#FFC24B':'rgba(255,194,75,.28)'};background:${selD===d?'rgba(255,194,75,.18)':'rgba(255,255,255,.06)'}">
   <span class="t1" style="font-size:18px">${lbl}</span>
-  <span style="display:flex;align-items:center;gap:8px"><span class="price">${ar(d==='both'?BOTH:ONE)}<span style="font-size:12px">ج</span></span><span class="chip">${ar(c[d])} صوت</span></span></button>`).join('');
+  <span style="display:flex;align-items:center;gap:8px"><span class="price">${ar(d==='both'?BOTH:ONE)}<span style="font-size:12px">ج</span></span><span class="chip">${ar(c[d])} صوت</span></span></button>`:`<div class="card row" style="width:100%;text-align:right;opacity:.4;border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.03)">
+  <span class="t1" style="font-size:18px">${lbl}</span>
+  <span style="display:flex;align-items:center;gap:8px"><span class="price" style="opacity:.8">${ar(d==='both'?BOTH:ONE)}<span style="font-size:12px">ج</span></span><span class="chip">${ar(c[d])} صوت</span></span></div>`).join('');
  $(brand('طالب')+`<h1 style="font-size:26px">رايح ولا جاي؟</h1>
+ ${allowed?`<div class="small" style="margin-top:6px;color:#FFC24B">التسجيل فاتح من ٣ العصر لـ ٨ بالليل</div>`
+ :`<div class="card" style="margin-top:10px;border-color:rgba(255,194,75,.35);background:rgba(255,194,75,.08)"><div class="t1" style="font-size:14px;color:#FFC24B">${regClosedMsg()}</div><div class="t2" style="margin-top:4px">التسجيل فاتح من ٣ العصر لـ ٨ بالليل</div></div>`}
  <div style="margin-top:16px;display:flex;flex-direction:column;gap:12px">${btns}</div>
  <div class="card" style="margin-top:14px;display:flex;flex-direction:column;gap:10px">
   ${prof.name?`<div class="row"><span class="t2">الاسم</span><span class="t1">${esc(prof.name)}</span></div>`:`<div class="row"><span class="t2">الاسم</span><input id="vf_name" placeholder="اكتب اسمك"></div>`}
   ${prof.phone?`<div class="row"><span class="t2">التليفون</span><span class="t1" dir="ltr">${esc(prof.phone)}</span></div>`:`<div class="row"><span class="t2">التليفون</span><input id="vf_ph" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx"></div>`}
  </div>
  <div style="margin-top:12px">
-  <div onclick="toggleStop()" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid rgba(255,194,75,.28);background:rgba(255,255,255,.05);border-radius:14px;padding:12px 14px">
+  <div ${allowed?'onclick="toggleStop()" style="cursor:pointer;':'style="'}display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid rgba(255,194,75,${allowed?'.28':'0.12'});background:rgba(255,255,255,${allowed?'.05':'.03'});border-radius:14px;padding:12px 14px${allowed?'':';opacity:.45'}">
    ${stSel?`<span class="t2" style="font-size:14px">المحطة</span><span style="display:flex;align-items:center;gap:8px;min-width:0"><span class="t1" style="font-size:16px;color:#FFC24B;text-align:left">${esc(stSel)}</span><span style="color:#FFC24B;font-size:17px">✓</span></span>`:`<span class="t1" style="font-size:16px">المحطة</span><span style="color:#FFC24B;font-size:17px">⌄</span>`}
   </div>
   ${stExp?`<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">${STOPS.map(x=>`<div class="stoptap" onclick="chooseStop(this)" data-st="${esc(x)}" style="cursor:pointer;border:1px solid rgba(255,194,75,.25);background:rgba(255,255,255,.05);border-radius:12px;padding:9px 12px"><span class="t1" style="font-size:14px">${esc(x)}</span></div>`).join('')}</div>`:''}
  </div>
- <button class="btn" onclick="confirmVote()" style="margin-top:16px">تم</button>
+ ${allowed?`<button class="btn" onclick="confirmVote()" style="margin-top:16px">تم</button>`
+ :`<button class="btn" disabled style="margin-top:16px;opacity:.4;filter:grayscale(.5);pointer-events:none">تم</button>`}
  <button class="btn ghost" onclick="go('home')">رجوع</button>
  <div style="display:flex;justify-content:flex-start;margin-top:16px">
   <div onclick="myInfo()" title="البيانات الشخصية" style="width:62px;height:62px;border-radius:50%;cursor:pointer;border:2px solid #FFC24B;background:#0d1b2a;box-shadow:0 6px 18px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;overflow:hidden">
@@ -839,10 +848,11 @@ function vote(){
  <div class="small" style="text-align:right;margin-top:6px">البيانات الشخصية</div>
 `);
  if(window._vT)clearInterval(window._vT);
- const cy0=cy;
- window._vT=setInterval(()=>{const el=document.getElementById('vleft');if(!el||view.name!=='vote'){clearInterval(window._vT);return}
-  if(cycleNow()!==cy0){clearInterval(window._vT);vote();return}
-  el.textContent=leftTxt()},1000);
+ const cy0=cy, open0=allowed;
+ window._vT=setInterval(()=>{
+  if(view.name!=='vote'){clearInterval(window._vT);return}
+  if(cycleNow()!==cy0||isRegOpen()!==open0){clearInterval(window._vT);vote();return}
+ },15000);
 }
 function recVote(d){
  if(db.stu==null||db.stu<0)return;
@@ -979,6 +989,7 @@ function saveMyInfo(){
 function selVote(d){
  if(!stuOk()){view={name:'login'};return login()}
  const cy=cycleNow(), cur=(db.votes||{})[db.stu]||{};
+ if(!(cur.c===cy&&!isDel(db.stu))&&!isRegOpen())return;
  if(cur.c===cy&&!isDel(db.stu)){
   alert('انت سجلت خلاص في الدورة دي.\nتقدر تسجل تاني بعد '+leftTxt()+' لما الدورة الجديدة تبدأ.');
   return;
@@ -987,6 +998,8 @@ function selVote(d){
  vote();
 }
 function toggleStop(){
+ const cy=cycleNow(), cur=(db.votes||{})[db.stu]||{};
+ if(!(cur.c===cy&&!isDel(db.stu))&&!isRegOpen())return;
  window._stExp=!window._stExp;
  vote();
 }
@@ -998,6 +1011,7 @@ function chooseStop(el){
 function confirmVote(){
  if(!stuOk()){view={name:'login'};return login()}
  const cy=cycleNow(), cur=(db.votes||{})[db.stu]||{};
+ if(!(cur.c===cy&&!isDel(db.stu))&&!isRegOpen()){alert(regClosedMsg());return}
  if(cur.c===cy&&!isDel(db.stu)){
   alert('انت سجلت خلاص في الدورة دي.\nتقدر تسجل تاني بعد '+leftTxt()+' لما الدورة الجديدة تبدأ.');
   return;
@@ -1347,7 +1361,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=89;
+const VER=90;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
