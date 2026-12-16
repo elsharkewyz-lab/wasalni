@@ -1101,7 +1101,7 @@ function adminVotes(){
    return `<div class="li" onclick="adminPerson(${v.i})" style="cursor:pointer">${ava(v.i,(nm||'•').trim()[0],40)}<div style="flex:1"><div class="t1" style="font-size:14px">${esc(nm)}</div>
    <div class="t2">${st?esc(st):'مفيش محطة'}</div>
    ${ph?`<div class="t2"><a href="tel:${esc(ph)}" style="color:#FFC24B;text-decoration:none">${esc(ph)}</a></div>`:'<div class="t2">مفيش رقم</div>'}</div>
-   <span style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap">${attBtn(v.i,((db.att||{})[v.i]&&(db.att||{})[v.i].c===cy)?(db.att||{})[v.i].v:'')}<span class="chip" onclick="event.stopPropagation();delVote(${v.i})" style="cursor:pointer;border-color:rgba(255,120,120,.5);color:#ff9d9d">حذف</span></span></div>`}).join('')+`</div>`:'<div class="card"><div class="t2">مفيش أصوات</div></div>');
+   <span class="chip" onclick="event.stopPropagation();delVote(${v.i})" style="cursor:pointer;border-color:rgba(255,120,120,.5);color:#ff9d9d">حذف</span></div>`}).join('')+`</div>`:'<div class="card"><div class="t2">مفيش أصوات</div></div>');
  $(brand('الأدمن')+`<h1 style="font-size:22px">التصويت</h1>
  <div class="sub">دورة ${ar(cy+1)} — ${ar(c.both+c.out+c.back)} صوت، وبتتغير كل ٢٠ ساعة</div>
  ${sec('both','رايح و جاي')}${sec('out','رايح فقط')}${sec('back','جاي فقط')}
@@ -1113,6 +1113,17 @@ function adminVotes(){
      return `<div class="li" onclick="adminPerson(${v.i})" style="cursor:pointer;opacity:.62">${ava(v.i,(nm||'•').trim()[0],40)}<div style="flex:1"><div class="t1" style="font-size:14px">${esc(nm)}</div>
      <div class="t2">${v.st?esc(v.st):'مفيش محطة'}${v.ph?' • '+esc(v.ph):''}</div></div>
      <span class="chip" onclick="event.stopPropagation();restoreOne(${v.i})" style="cursor:pointer;border-color:rgba(53,211,143,.5);color:#7be8b4">رجّع</span></div>`}).join('')+`</div>`;
+ })()}
+ ${(function(){
+   const all=Object.keys(db.votes||{}).map(k=>Object.assign({i:+k},db.votes[k])).filter(v=>v.c===cy&&!isDel(v.i)).sort((a,b)=>(b.t||0)-(a.t||0));
+   if(!all.length)return `<h2>الحضور</h2><div class="card"><div class="t2">مفيش حد مسجل في الدورة دي</div></div>`;
+   const attOf=i=>{const a=(db.att||{})[i];return (a&&a.c===cy)?a.v:''};
+   const yes=all.filter(v=>attOf(v.i)==='yes').length, no=all.filter(v=>attOf(v.i)==='no').length;
+   return `<h2>الحضور (${ar(yes)} حضر • ${ar(no)} لم يحضر)</h2><div class="card">`+all.map(v=>{
+     const nm=v.n||((db.regs||{})[v.i]||{}).name||'بدون اسم';
+     return `<div class="li" style="cursor:default">${ava(v.i,(nm||'•').trim()[0],40)}<div style="flex:1"><div class="t1" style="font-size:14px">${esc(nm)}</div>
+     <div class="t2">${v.st?esc(v.st):'مفيش محطة'}</div></div>
+     <span style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap">${attBtn(v.i,attOf(v.i))}</span></div>`}).join('')+`</div>`;
  })()}
  <button class="btn ghost" onclick="purgeAll()" style="color:#ff9d9d">حذف كل المحذوفين</button>
  <button class="btn ghost" onclick="go('admin')">رجوع</button>`);
