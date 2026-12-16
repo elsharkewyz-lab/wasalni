@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="147">
-<!-- ver 147 -->
+<meta name="app-ver" content="148">
+<!-- ver 148 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -97,7 +97,7 @@ async function sbRpc(fn,body){const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:
 async function sbSel(t,q){const r=await fetch(SB+'/rest/v1/'+t+'?'+q,{headers:sbH()});const x=await r.text();if(!r.ok)throw new Error(x);return x?JSON.parse(x):[]}
 const ONE=70, BOTH=130, RT=ONE*2-BOTH;
 const WA1='201213336125', WA2='201500866508', WA1D='01213336125', WA2D='01500866508';
-const CODES_N=51;   /* the codes themselves live on the server; the page only knows how many */
+const CODES_N=101;   /* the codes themselves live on the server; the page only knows how many */
 function h32(x){let h=5381;for(let i=0;i<x.length;i++)h=((h*33)^x.charCodeAt(i))>>>0;return h.toString(16)}
 function normCode(x){return String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'')}
 function codeIndex(x){return -1}   /* server decides now */
@@ -212,7 +212,7 @@ function logOpen(){
   const rec={n:(cur.n||0)+1,first:cur.first||now,last:now,st:isInstalled()};
   db.opens=Object.assign({},db.opens||{}); db.opens[i]=rec;
   save();
-  send({k:'op',i:i,t:now,st:rec.st,n:rec.n});
+  sbRpc('open_log',{p_code:i,p_t:now,p_st:!!rec.st,p_n:rec.n}).then(()=>{}).catch(()=>{});
  }catch(e){}
 }
 try{logOpen()}catch(e){}
@@ -1289,7 +1289,7 @@ function logApp(force){
   if(!force&&(was==='i'||was===(inst?'i':'o')))return;
   try{localStorage.setItem('wap_'+dev,((db.profile||{}).name)?'n':(inst?'i':'o'))}catch(e){}
   const prof=db.profile||{};
-  send({k:'ap',id:dev,t:Date.now(),inst:inst,n:prof.name||'',ph:prof.phone||'',st:window._st||'',code:(db.stu!=null?db.stu:null)});
+  sbRpc('app_log',{p_id:dev,p_t:Date.now(),p_inst:inst,p_n:prof.name||'',p_ph:prof.phone||'',p_st:window._st||'',p_code:(db.stu!=null?db.stu:null)}).then(()=>{}).catch(()=>{});
  }catch(e){}
 }
 function delApp(id){if(db.auth!=='admin')return;db.apps=Object.assign({},db.apps||{});delete db.apps[id];save();publish({k:'apd',id:id});adminApps()}
@@ -1319,7 +1319,7 @@ function adminApps(){
   const vv=(a.code!=null?(db.votes||{})[a.code]:null)||{};
   const rg=(a.code!=null?((db.regs||{})[a.code]||{}):{});
   const nm=(a.n||vv.n||rg.name||'').trim()||'فتح التطبيق بس';
-  const okCode=(a.code!=null&&+a.code>=0&&+a.code<=50);
+  const okCode=(a.code!=null&&+a.code>=0&&+a.code<CODES_N);
   const when=(function(t){if(!t)return '';const d=new Date(t);return ar(d.getDate())+'/'+ar(d.getMonth()+1)+' • '+ar(d.getHours())+':'+String(d.getMinutes()).padStart(2,'0')})(a.t);
   return `<div class="li">${ava(a.code==null?0:a.code,(nm||'•').trim()[0],40)}<div style="flex:1"><div class="t1" style="font-size:14px">${esc(nm)}${(a.t||0)>seen?' <span style="color:#FFC24B">•</span>':''}</div>
   <div class="t2">${a.ph?`<a href="tel:${esc(a.ph)}" style="color:#FFC24B;text-decoration:none">${esc(a.ph)}</a>`:'مفيش رقم'}${a.st?' • '+esc(a.st):''}</div>
@@ -1768,7 +1768,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=147;
+const VER=148;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1795,7 +1795,7 @@ function checkVer(){
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
- const SWV='147';
+ const SWV='148';
  try{
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     const ping=()=>{try{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({ver:SWV})}catch(e){}};

@@ -1,21 +1,19 @@
-const C='wasalni-v147';
-const VER='147';
+const C='wasalni-v148';
+const VER='148';
 const seen=new Map();
 self.addEventListener('message',e=>{try{
   if(e.data&&e.data.ver&&e.source&&e.source.id)seen.set(e.source.id,String(e.data.ver));
-  if(e.data&&e.data.offlineTest!==undefined){e.waitUntil(caches.open('wasalni-test').then(c=>e.data.offlineTest?c.put('/__offline',new Response('1')):c.delete('/__offline')))}   /* TEMP: offline test switch */
 }catch(_){}});
 const ASSETS=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(
   caches.open(C).then(c=>Promise.all(ASSETS.map(a=>c.add(new Request(a,{cache:'reload'})).catch(()=>null)))).then(()=>self.skipWaiting())
 )});
 self.addEventListener('activate',e=>{e.waitUntil(
- caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C&&k!=='wasalni-test').map(k=>caches.delete(k))))
+ caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k))))
  .then(()=>self.clients.claim())
 )});
 function withTimeout(p,ms){return new Promise(res=>{let done=false;const t=setTimeout(()=>{if(!done){done=true;res(null)}},ms);p.then(v=>{if(!done){done=true;clearTimeout(t);res(v)}}).catch(()=>{if(!done){done=true;clearTimeout(t);res(null)}})})}
-async function offlineTest(){try{const c=await caches.open('wasalni-test');return !!(await c.match('/__offline'))}catch(e){return false}}
-async function fromCache(req){
+async async function fromCache(req){
  const hit=await caches.match(req); if(hit)return hit;
  const idx=await caches.match('./index.html');
  if(idx)return idx;
@@ -25,10 +23,6 @@ self.addEventListener('fetch',e=>{
   const nav=e.request.mode==='navigate';
   const u=new URL(e.request.url);
   e.respondWith((async()=>{
-    if(await offlineTest()){                                   /* TEMP: offline test switch */
-      if(nav)return fromCache(e.request);
-      return Response.error();
-    }
     if(e.request.method!=='GET'||(!nav&&u.origin!==location.origin))return fetch(e.request);
     if(nav){
       const r=await withTimeout(fetch(e.request,{cache:'no-store'}),3000);
