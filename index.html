@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="122">
-<!-- ver 122 -->
+<meta name="app-ver" content="123">
+<!-- ver 123 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -366,7 +366,7 @@ async function sync(force,evsIn){
       if(d.t){const tt=d.t, kk=(+d.i)+'|'+dayKey(tt), prev=attNew.get(kk);
         if(!prev||tt>=(prev.t||0)) attNew.set(kk, d.on?{i:+d.i,d:dayKey(tt),v:'yes',t:tt,n:'',st:''}:{del:true,t:tt})}}
     else if(d.k==='ro'){const tt=((e.time||0)*1000)||d.t||0; if(!roRec||tt>=(roRec.t||0))roRec={on:!!d.on,t:tt}}
-    else if(d.k==='cy'&&d.n!=null){const tt=d.t||0; if(!cyRec||tt>=(cyRec.t||0))cyRec={n:+d.n,t:tt}}
+    else if(d.k==='cy'&&d.n!=null){const tt=((e.time||0)*1000)||d.t||0; if(!cyRec||tt>=(cyRec.t||0))cyRec={n:+d.n,t:tt}}
     else if(d.k==='op'&&d.i!=null){const k=+d.i, tt=d.t||0, prev=opMap.get(k);
       opMap.set(k,{n:Math.max(d.n||0,(prev&&prev.n)||0),first:Math.min((prev&&prev.first)||tt,tt),last:Math.max((prev&&prev.last)||0,tt),st:(tt>=((prev&&prev.last)||0))?!!d.st:!!(prev&&prev.st)})}
     else if(d.k==='att'&&d.i!=null){const k=(+d.i)+'|'+(d.d||dayKey(d.t||Date.now())), tt=d.t||0; const prev=attNew.get(k); if(!prev||tt>=(prev.t||0)) attNew.set(k, d.v?{i:+d.i,d:(d.d||dayKey(tt)),v:d.v,t:tt,n:d.n||'',st:d.st||''}:{del:true,t:tt})}
@@ -379,7 +379,7 @@ async function sync(force,evsIn){
     else if(d.k==='tr'&&Array.isArray(d.list))tripList=d.list;
     else if(d.k==='s'){
       if(d.ro){const tt=((e.time||0)*1000)||d.ro.t||0; if(!roRec||tt>=(roRec.t||0))roRec={on:!!d.ro.on,t:tt}}
-      if(d.cy){const tt=d.cy.t||0; if(!cyRec||tt>=(cyRec.t||0))cyRec={n:+d.cy.n||0,t:tt}}
+      if(d.cy){const tt=((e.time||0)*1000)||d.cy.t||0; if(!cyRec||tt>=(cyRec.t||0))cyRec={n:+d.cy.n||0,t:tt}}
       (d.u||[]).forEach(i=>used.add(+i));
       (d.v||[]).forEach(o=>{if(o&&o.i!=null)votes.set(+o.i,{d:o.d,t:o.t||0,n:o.n||'',ph:o.ph||'',st:o.st||'',c:o.c})});
       (d.b||[]).forEach(x=>{if(x&&x.id&&!map.has(x.id))map.set(x.id,x)});
@@ -413,7 +413,7 @@ async function sync(force,evsIn){
   db.regDel=[...delAll]; db.regDelT=delTAll;
   db.regs=regsAll;
   if(roRec)db.regOpen={on:roRec.on,t:roRec.t};   /* the topic's newest record always wins over whatever this phone had stored */
-  if(cyRec){const cur=db.cycle||{n:0,t:0};if((cyRec.t||0)>=(cur.t||0))db.cycle={n:cyRec.n,t:cyRec.t}}
+  if(cyRec)db.cycle={n:cyRec.n,t:cyRec.t};
   if(opMap.size){const oo=Object.assign({},db.opens||{});for(const [k,x] of opMap){const cur=oo[k]||{};oo[k]={n:Math.max(x.n||0,cur.n||0),first:Math.min(x.first||0,cur.first||0)||x.first,last:Math.max(x.last||0,cur.last||0),st:(x.last>=cur.last)?!!x.st:!!cur.st}}db.opens=oo}
   if(attNew.size){const aa=Object.assign({},db.att||{});for(const [k,x] of attNew){const cur=aa[k];if(x.del){if(!cur||(cur.t||0)<=(x.t||0))delete aa[k]}else if(!cur||(x.t||0)>=(cur.t||0))aa[k]=x}db.att=aa}
   if(votes.size){const vv=Object.assign({},db.votes||{});for(const [k,x] of votes){if(!vv[k]||(x.t||0)>=(vv[k].t||0))vv[k]=x}db.votes=vv}
@@ -1310,7 +1310,9 @@ function adminVotes(){
  view={name:'adminvotes'};
  const c=voteCounts();
  const cy=cycleNow();
- const byDir=d=>Object.keys(db.votes||{}).map(k=>Object.assign({i:+k},db.votes[k])).filter(v=>v.d===d&&v.c===cy&&!isDel(v.i)).sort((a,b)=>(b.t||0)-(a.t||0));
+ const allV=Object.keys(db.votes||{}).map(k=>Object.assign({i:+k},db.votes[k])).filter(v=>!isDel(v.i));
+ const byDir=d=>allV.filter(v=>v.d===d&&v.c===cy).sort((a,b)=>(b.t||0)-(a.t||0));
+ const otherV=allV.filter(v=>v.c!==cy).sort((a,b)=>(b.t||0)-(a.t||0));
  const sec=(d,lbl)=>`<h2>${lbl} (${ar(c[d])})</h2>`+(byDir(d).length?`<div class="card">`+byDir(d).map(v=>{
    const nm=v.n||((db.regs||{})[v.i]||{}).name||'بدون اسم';
    const ph=v.ph||'', st=v.st||'';
@@ -1322,6 +1324,11 @@ function adminVotes(){
  <div class="sub">دورة ${ar(cy+1)} — ${ar(c.both+c.out+c.back)} صوت، وبتتصفّر لما تبدأ دورة جديدة</div>
  ${(function(){const o=isRegOpen();return `<button class="btn${o?' ghost':''}" onclick="toggleReg()" style="margin-top:12px${o?';color:#ff9d9d':''}">${o?'اقفل التسجيل':'افتح التسجيل'}</button>`})()}
  ${sec('both','رايح و جاي')}${sec('out','رايح فقط')}${sec('back','جاي فقط')}
+ ${otherV.length?`<h2>مسجلين في دورة تانية (${ar(otherV.length)})</h2><div class="card">`+otherV.map(v=>{
+   const nm=v.n||((db.regs||{})[v.i]||{}).name||'بدون اسم';
+   return `<div class="li" onclick="adminPerson(${v.i})" style="cursor:pointer">${ava(v.i,(nm||'•').trim()[0],40)}<div style="flex:1"><div class="t1" style="font-size:14px">${esc(nm)}</div>
+   <div class="t2">${v.st?esc(v.st):'مفيش محطة'}${v.ph?' • '+esc(v.ph):''}</div></div>
+   <span class="chip" style="border-color:rgba(255,194,75,.5)">دورة ${ar((+v.c||0)+1)}</span></div>`}).join('')+`</div>`:''}
  ${(function(){
    const dels=Object.keys(db.votes||{}).map(k=>Object.assign({i:+k},db.votes[k])).filter(v=>isDel(v.i)).sort((a,b)=>(b.t||0)-(a.t||0));
    if(!dels.length)return '';
@@ -1453,14 +1460,14 @@ function adminRegs(){
  view={name:'adminregs'};
  const cy=cycleNow();
  const regs=Object.keys(db.votes||{}).map(k=>Object.assign({i:+k},db.votes[k]))
-  .filter(v=>!isDel(v.i)&&v.c===cy)
+  .filter(v=>!isDel(v.i))
   .sort((a,b)=>(b.t||0)-(a.t||0));
  const cur=regs.filter(v=>v.c===cy).length;
  const rows=regs.length?regs.map(v=>`<div class="li" onclick="adminPerson(${v.i})" style="cursor:pointer">${ava(v.i,(v.n||'•').trim()[0],40)}
   <div style="flex:1"><div class="t1" style="font-size:14px">${esc(v.n)}</div>
   <div class="t2">${v.st?esc(v.st):'مفيش محطة'}</div>
   <div class="t2"><a href="tel:${esc(v.ph)}" style="color:#FFC24B;text-decoration:none">${esc(v.ph)}</a></div></div>
-  <span class="chip">${v.c===cy?'الدورة دي':'قديم'}</span></div>`).join(''):'<div class="t2">لسه محدش سجل</div>';
+  <span class="chip">${v.c===cy?'الدورة دي':'دورة '+ar((+v.c||0)+1)}</span></div>`).join(''):'<div class="t2">لسه محدش سجل</div>';
  $(brand('الأدمن')+`<h1 style="font-size:22px">المسجلين</h1>
  <div class="sub">${ar(regs.length)} سجلوا في الدورة دي — وبيتصفّر لما تبدأ دورة جديدة</div>
  <div class="card" style="margin-top:14px">${rows}</div>
@@ -1563,7 +1570,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=122;
+const VER=123;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1590,7 +1597,7 @@ function checkVer(){
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
- const SWV='122';
+ const SWV='123';
  try{
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     const ping=()=>{try{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({ver:SWV})}catch(e){}};
