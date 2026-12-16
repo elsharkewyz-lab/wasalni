@@ -304,11 +304,15 @@ async function publish(obj){
  try{const r=await fetch(NT,{method:'POST',body:JSON.stringify(obj)});return !!r.ok}catch(e){return false}
 }
 async function send(obj){
+ if(obj&&obj.k==='b'&&(db.cancelled||[]).indexOf(obj.id)>=0)return true;
  if(await publish(obj))return true;
  db.outbox=(db.outbox||[]).concat([obj]); save(); return false;
 }
 async function flushOutbox(){
- const q=(db.outbox||[]).slice(); if(!q.length)return;
+ const cxl=new Set(db.cancelled||[]);
+ let q=(db.outbox||[]).slice().filter(ev=>!(ev&&ev.k==='b'&&cxl.has(ev.id)));
+ if(!q.length){db.outbox=[];save();return}
+ q.sort((a,b)=>(a&&a.k==='c'?0:1)-(b&&b.k==='c'?0:1));
  const rest=[];
  for(const ev of q){ if(!(await publish(ev))) rest.push(ev); }
  db.outbox=rest; save();
@@ -535,11 +539,20 @@ function myTrip(b){
 }
 async function cancelMine(){
  const all=mineAll(); if(!all.length)return;
- for(const b of all) send({k:'c',id:b.id});
+ const ids=all.map(b=>b.id);
+ killLocal(ids);
+ for(const id of ids) send({k:'c',id:id});
  clearMine();
  await sync(true); go('direction');
 }
-function cancel(id){if(!id)return;send({k:'c',id:id});sync(true)}
+function killLocal(ids){
+ ids=ids.filter(Boolean); if(!ids.length)return;
+ db.cancelled=[...new Set([...(db.cancelled||[]),...ids])];
+ db.bookings=(db.bookings||[]).filter(b=>ids.indexOf(b.id)<0);
+ db.outbox=(db.outbox||[]).filter(ev=>!(ev&&ev.k==='b'&&ids.indexOf(ev.id)>=0));
+ save();
+}
+function cancel(id){if(!id)return;killLocal([id]);send({k:'c',id:id});sync(true)}
 function askPass(role){
  const t=role==='admin'?'الأدمن':'السواق';
  $(brand('باسوورد')+`<div class="center">
@@ -861,7 +874,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.setVote=setVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=33;
+const VER=34;
 function checkVer(){
  try{const last=+(sessionStorage.getItem('wzReload')||0);if(Date.now()-last<20000)return}catch(e){}
  fetch('./sw.js',{cache:'no-store'}).then(r=>r.text()).then(t=>{
