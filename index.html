@@ -253,7 +253,7 @@ async function sync(force){
       if(d.img){db.photos=Object.assign({},db.photos);db.photos[+d.i]=d.img;try{localStorage.setItem('wph',JSON.stringify(db.photos))}catch(e){}}}
     else if(d.k==='f'&&d.i!=null)freed.add(+d.i);
     else if(d.k==='x'&&d.i!=null){del.add(+d.i);freed.add(+d.i);}
-    else if(d.k==='v'&&d.i!=null)votes.set(+d.i,{d:d.d,t:d.t||0,n:d.n||'',c:d.c});
+    else if(d.k==='v'&&d.i!=null)votes.set(+d.i,{d:d.d,t:d.t||0,n:d.n||'',ph:d.ph||'',st:d.st||'',c:d.c});
     else if(d.k==='dr'&&Array.isArray(d.list))drvList=d.list;
     else if(d.k==='tr'&&Array.isArray(d.list))tripList=d.list;
     else if(d.k==='s'){
@@ -263,7 +263,7 @@ async function sync(force){
       (d.f||[]).forEach(i=>freed.add(+i));
       (d.x||[]).forEach(i=>{del.add(+i);freed.add(+i)});
       (d.r||[]).forEach(o=>{if(o&&o.i!=null)regs.set(+o.i,{name:o.name,yr:o.yr,col:o.col,t:o.t||0})});
-      (d.v||[]).forEach(o=>{if(o&&o.i!=null)votes.set(+o.i,{d:o.d,t:o.t||0,n:o.n||'',c:o.c})});
+      (d.v||[]).forEach(o=>{if(o&&o.i!=null)votes.set(+o.i,{d:o.d,t:o.t||0,n:o.n||'',ph:o.ph||'',st:o.st||'',c:o.c})});
       if(Array.isArray(d.dr))drvList=d.dr;
       if(Array.isArray(d.tr))tripList=d.tr;
     }
@@ -362,7 +362,7 @@ function home(){
  <div class="card row" style="text-align:right;width:100%">
  <span style="font-size:18px;font-weight:900">طالب</span>
  <span style="display:flex;gap:8px">
-  <span class="chip" onclick="go('direction')" style="cursor:pointer">احجز كرسيك</span>
+  <span class="chip" onclick="vote()" style="cursor:pointer">صوّت</span>
  </span></div>
  <button class="card row" onclick="go('driver')" style="cursor:pointer;text-align:right;width:100%;font-family:inherit;color:#fff">
  <span style="font-size:18px;font-weight:900">سواق</span><span class="chip">رحلتك</span></button>
@@ -685,13 +685,17 @@ function vote(){
  const btns=VOPTS.map(([d,lbl])=>`<button class="card row" onclick="setVote('${d}')" style="width:100%;text-align:right;font-family:inherit;cursor:pointer;border-color:${mine&&mine.d===d?'#FFC24B':'rgba(255,194,75,.28)'};background:${mine&&mine.d===d?'rgba(255,194,75,.18)':'rgba(255,255,255,.06)'}">
   <span class="t1" style="font-size:18px">${lbl}</span>
   <span class="chip">${ar(c[d])} صوت</span></button>`).join('');
- $(brand('طالب')+`<h1 style="font-size:26px">صوّت</h1>
- <div class="sub">إنت رايح ولا جاي؟ التصويت بيتسجل لوحده لما تحجز كرسيك، وتقدر تغيّره من هنا.</div>
+ $(brand('طالب')+`<h1 style="font-size:26px">رايح ولا جاي؟</h1>
+ <div class="sub">اختار نوع رحلتك — التصويت بيتغيّر لوحده كل ٢٠ ساعة.</div>
  <div class="card" style="margin-top:12px;border-color:rgba(255,194,75,.35)"><div class="row"><div class="t2">دورة ${ar(cy+1)}</div><span class="chip">بتتغير كل ٢٠ ساعة</span></div>
  <div class="small" style="margin-top:6px">الدورة الجديدة بعد <b id="vleft">${leftTxt()}</b> — والتصويت بيبدأ من الأول.</div></div>
  <div style="margin-top:16px;display:flex;flex-direction:column;gap:12px">${btns}</div>
- ${mine?`<div class="card" style="margin-top:14px"><div class="t2">صوتك</div><div class="t1" style="font-size:16px;margin-top:4px">${vlabel(mine.d)}</div>
- <div class="small" style="margin-top:6px">تقدر تغيّر صوتك في أي وقت.</div></div>`:''}
+ ${mine?`<div class="card" style="margin-top:14px"><div class="row"><div class="t2">صوتك</div><span class="chip" onclick="vform()" style="cursor:pointer">تعديل بياناتي</span></div>
+ <div class="t1" style="font-size:16px;margin-top:4px">${vlabel(mine.d)}</div>
+ <div class="t2" style="margin-top:8px">${esc(mine.n||'بدون اسم')}</div>
+ <div class="t2">${mine.ph?`<a href="tel:${esc(mine.ph)}" style="color:#FFC24B;text-decoration:none">${esc(mine.ph)}</a>`:'مفيش رقم تليفون'}</div>
+ <div class="t2">${mine.st?esc(mine.st):'مفيش محطة'}</div>
+ ${(!mine.ph||!mine.st)?`<button class="btn" style="margin-top:10px" onclick="vform()">كمّل بياناتك</button>`:''}</div>`:''}
  <button class="btn ghost" onclick="go('home')">رجوع</button>`);
  if(window._vT)clearInterval(window._vT);
  const cy0=cy;
@@ -705,12 +709,45 @@ function recVote(d){
  db.votes=Object.assign({},db.votes); db.votes[db.stu]={d:d,t:now,n:nm,c:cy};
  save(); send({k:'v',i:db.stu,d:d,t:now,n:nm,c:cy});
 }
+function vform(){
+ if(!stuOk()){view={name:'login'};return login()}
+ view={name:'vform'};
+ const mv=(db.votes||{})[db.stu]||{}, p=db.profile||{};
+ const cur=mv.st||p.stop||'';
+ $(brand('طالب')+`<h1 style="font-size:24px">بياناتك</h1>
+ <div class="sub">الاسم ورقم التليفون والمحطة بس.</div>
+ <div class="card" style="margin-top:14px">
+  <label>الاسم</label><input id="vf_name" value="${esc(mv.n||p.name||'')}" placeholder="اسمك">
+  <label style="display:block;margin-top:10px">رقم التليفون</label>
+  <input id="vf_ph" type="tel" inputmode="tel" value="${esc(mv.ph||p.phone||'')}" placeholder="01xxxxxxxxx">
+  <label style="display:block;margin-top:10px">المحطة</label>
+  <select id="vf_st">${STOPS.map(x=>`<option${cur===x?' selected':''}>${esc(x)}</option>`).join('')}</select>
+ </div>
+ <button class="btn" onclick="saveVoteInfo()">تم</button>
+ <button class="btn ghost" onclick="vote()">رجوع</button>`);
+}
+function saveVoteInfo(){
+ if(!stuOk()){view={name:'login'};return login()}
+ const g=id=>((document.getElementById(id)||{}).value||'').trim();
+ const nm=g('vf_name'), ph=g('vf_ph'), st=g('vf_st');
+ if(!nm)return alert('اكتب اسمك');
+ if(!ph)return alert('اكتب رقم التليفون');
+ if(!st)return alert('اختار المحطة');
+ db.profile=Object.assign({},db.profile||{},{name:nm,phone:ph,stop:st});
+ try{localStorage.setItem('wprof',JSON.stringify(db.profile))}catch(e){}
+ const cy=cycleNow(), mv=(db.votes||{})[db.stu]||{};
+ const rec={d:mv.d||'both',t:Date.now(),n:nm,ph:ph,st:st,c:cy};
+ db.votes=Object.assign({},db.votes); db.votes[db.stu]=rec; save();
+ send({k:'v',i:db.stu,d:rec.d,t:rec.t,n:nm,ph:ph,st:st,c:cy}); sync(true); vote();
+}
 function setVote(d){
  if(!stuOk()){view={name:'login'};return login()}
- const nm=(db.profile||{}).name||'';
+ const nm=(db.profile||{}).name||'', p=db.profile||{};
  const now=Date.now(),cy=cycleNow();
- db.votes=Object.assign({},db.votes); db.votes[db.stu]={d:d,t:now,n:nm,c:cy};
- save(); send({k:'v',i:db.stu,d:d,t:now,n:nm,c:cy}); sync(true); vote();
+ db.votes=Object.assign({},db.votes); db.votes[db.stu]={d:d,t:now,n:nm,ph:p.phone||'',st:p.stop||'',c:cy};
+ save(); send({k:'v',i:db.stu,d:d,t:now,n:nm,ph:p.phone||'',st:p.stop||'',c:cy}); sync(true);
+ if(!p.phone||!p.stop){vform();return}
+ vote();
 }
 function adminVotes(){
  if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
@@ -720,8 +757,10 @@ function adminVotes(){
  const byDir=d=>Object.keys(db.votes||{}).map(k=>Object.assign({i:+k},db.votes[k])).filter(v=>v.d===d&&v.c===cy).sort((a,b)=>(b.t||0)-(a.t||0));
  const sec=(d,lbl)=>`<h2>${lbl} (${ar(c[d])})</h2>`+(byDir(d).length?`<div class="card">`+byDir(d).map(v=>{
    const nm=v.n||((db.regs||{})[v.i]||{}).name||'بدون اسم';
+   const ph=v.ph||'', st=v.st||'';
    return `<div class="li">${ava(v.i,(nm||'•').trim()[0],34)}<div style="flex:1"><div class="t1" style="font-size:14px">${esc(nm)}</div>
-   <div class="t2">كود ${ar(v.i+1)}</div></div></div>`}).join('')+`</div>`:'<div class="card"><div class="t2">مفيش أصوات</div></div>');
+   <div class="t2">${st?esc(st):'مفيش محطة'}</div></div>
+   ${ph?`<a class="chip" href="tel:${esc(ph)}" style="text-decoration:none">${esc(ph)}</a>`:'<span class="chip grey">مفيش رقم</span>'}</div>`}).join('')+`</div>`:'<div class="card"><div class="t2">مفيش أصوات</div></div>');
  $(brand('الأدمن')+`<h1 style="font-size:22px">التصويت</h1>
  <div class="sub">دورة ${ar(cy+1)} — ${ar(c.both+c.out+c.back)} صوت، وبتتغير كل ٢٠ ساعة</div>
  ${sec('both','رايح و جاي')}${sec('out','رايح فقط')}${sec('back','جاي فقط')}
@@ -874,7 +913,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.setVote=setVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=34;
+const VER=36;
 function checkVer(){
  try{const last=+(sessionStorage.getItem('wzReload')||0);if(Date.now()-last<20000)return}catch(e){}
  fetch('./sw.js',{cache:'no-store'}).then(r=>r.text()).then(t=>{
