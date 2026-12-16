@@ -780,7 +780,7 @@ function vform(){
   <label style="display:block;margin-top:10px">رقم التليفون</label>
   <input id="vf_ph" type="tel" inputmode="tel" value="${esc(mv.ph||p.phone||'')}" placeholder="01xxxxxxxxx">
   <label style="display:block;margin-top:10px">المحطة</label>
-  <select id="vf_st">${STOPS.map(x=>`<option${cur===x?' selected':''}>${esc(x)}</option>`).join('')}</select>
+  <select id="vf_st"><option value="" disabled${cur?'':' selected'}>اختار محطتك</option>${STOPS.map(x=>`<option${cur===x?' selected':''}>${esc(x)}</option>`).join('')}</select>
  </div>
  <button class="btn" onclick="saveVoteInfo()">تم</button>
  <button class="btn ghost" onclick="vote()">رجوع</button>`);
@@ -791,7 +791,7 @@ function saveVoteInfo(){
  const nm=g('vf_name'), ph=g('vf_ph'), st=g('vf_st');
  if(!nm)return alert('اكتب اسمك');
  if(!ph)return alert('اكتب رقم التليفون');
- if(!st)return alert('اختار المحطة');
+ if(!st)return alert('اختار محطتك من القايمة');
  db.profile=Object.assign({},db.profile||{},{name:nm,phone:ph,stop:st});
  try{localStorage.setItem('wprof',JSON.stringify(db.profile))}catch(e){}
  const cy=cycleNow(), mv=(db.votes||{})[db.stu]||{};
@@ -999,7 +999,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.setVote=setVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=41;
+const VER=42;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
