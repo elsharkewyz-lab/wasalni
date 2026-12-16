@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="134">
-<!-- ver 134 -->
+<meta name="app-ver" content="135">
+<!-- ver 135 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -876,6 +876,41 @@ async function checkPass(role){
   go(role);
  } else alert('الباسوورد غلط');
 }
+function adminSecurity(){
+ if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
+ view={name:'adminsec'};
+ $(brand('الأدمن')+`<h1 style="font-size:22px">الباسوردات</h1>
+ <div class="sub">غيّر باسوردك من هنا — بيتخزن على السيرفر مش في الصفحة</div>
+ <div class="card" style="margin-top:14px">
+  <label>باسورد الأدمن الحالي</label><input id="p_old" type="password">
+  <label style="display:block;margin-top:10px">الباسورد الجديد (٦ حروف على الأقل)</label><input id="p_new" type="password">
+  <label style="display:block;margin-top:10px">تاني مرة</label><input id="p_new2" type="password">
+ </div>
+ <button class="btn" onclick="saveAdminPass()">احفظ باسورد الأدمن</button>
+ <div class="card" style="margin-top:14px">
+  <label>باسورد السواق الحالي</label><input id="d_old" type="password">
+  <label style="display:block;margin-top:10px">باسورد السواق الجديد (٤ حروف على الأقل)</label><input id="d_new" type="password">
+ </div>
+ <button class="btn ghost" onclick="saveDriverPass()">احفظ باسورد السواق</button>
+ <button class="btn ghost" onclick="go('admin')">رجوع</button>`);
+}
+async function saveAdminPass(){
+ const g=id=>((document.getElementById(id)||{}).value||'').trim();
+ const o=g('p_old'),n=g('p_new'),n2=g('p_new2');
+ if(!o||!n)return alert('اكتب الباسورد الحالي والجديد');
+ if(n!==n2)return alert('الجديد مش متطابق');
+ if(n.length<6)return alert('الباسورد الجديد قصير');
+ try{await sbRpc('admin_set_password',{pw_old:o,pw_new:n});SBADMIN=n;alert('تم. باسوردك الجديد شغال من دلوقتي.');adminSecurity()}
+ catch(e){alert('مقدرتش أغيّره — اتأكد من الباسورد الحالي')}
+}
+async function saveDriverPass(){
+ const g=id=>((document.getElementById(id)||{}).value||'').trim();
+ const o=g('d_old'),n=g('d_new');
+ if(!o||!n)return alert('اكتب باسورد السواق الحالي والجديد');
+ if(n.length<4)return alert('الباسورد قصير');
+ try{await sbRpc('driver_set_password',{pw_old:o,pw_new:n});alert('تم تغيير باسورد السواق.');adminSecurity()}
+ catch(e){alert('مقدرتش أغيّره — اتأكد من الباسورد الحالي')}
+}
 function staffOut(){ db.auth=''; try{localStorage.removeItem('wauth')}catch(e){} go('home') }
 function dayKey(t){const d=new Date(t||Date.now());const p=n=>String(n<10?'0'+n:''+n);return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
 function dayLabel(dk){try{const a=String(dk).split('-');return ar(+a[2])+'/'+ar(+a[1])}catch(e){return dk}}
@@ -1419,8 +1454,16 @@ function adminPerson(code,from){
  ${v?`<button class="btn ghost" onclick="delVote(${code})" style="color:#ff9d9d">احذف الشخص من التسجيل</button>`:''}
  <button class="btn ghost" onclick="${back}">رجوع</button>`);
 }
-function newCodeFor(code){
+async function newCodeFor(code){
  if(db.auth!=='admin')return;
+ if(SBADMIN){
+  try{
+   const r=await sbRpc('admin_issue_code',{pw:SBADMIN,p_idx:code});
+   alert('تم. الكود الجديد للطالب: '+(r.new_code||'').toUpperCase()+'\nالكود القديم اتحرر ومبقاش شغال.');
+   sync(true); return;
+  }catch(e){alert('مقدرتش أطلع كود جديد دلوقتي.')}
+  return;
+ }
  const v=(db.votes||{})[code]; if(!v)return alert('الشخص ده مش مسجل، مفيش كود أغيّره.');
  let free=-1;
  for(let i=0;i<PASSH.length;i++){
@@ -1639,6 +1682,7 @@ function admin(){
  <button class="card" onclick="go('adminstats')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer;margin-top:10px"><div class="row">
   <div><div class="t1">الإحصائيات</div><div class="t2">كام واحد سجل وكام واحد حجز — رايح جاي / رايح / جاي</div></div>
   <span class="price">${ar(nbook)}</span></div></button>
+ <button class="card" onclick="adminSecurity()" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer;margin-top:10px"><div class="row"><div><div class="t1">الباسوردات</div><div class="t2">غيّر باسورد الأدمن والسواق</div></div><span class="price">🔒</span></div></button>
  <h1>الرحلات</h1>${cards}
  <h2>إضافة رحلة</h2>
  <div class="card">
@@ -1768,7 +1812,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=134;
+const VER=135;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1795,7 +1839,7 @@ function checkVer(){
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
- const SWV='134';
+ const SWV='135';
  try{
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     const ping=()=>{try{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({ver:SWV})}catch(e){}};
