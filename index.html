@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="132">
-<!-- ver 132 -->
+<meta name="app-ver" content="133">
+<!-- ver 133 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -372,6 +372,22 @@ async function syncSB(force){
   SYNC=true; LASTSYNC=Date.now(); LINK='live'; save(); redraw();
   return true;
  }catch(e){return false}
+}
+let RTW=null, RTREF=0, RTok=false;
+function rtSend(topic,event,payload){try{RTW.send(JSON.stringify({topic:topic,event:event,payload:payload||{},ref:String(++RTREF)}))}catch(e){}}
+function startRealtime(){
+ try{
+  if(RTW&&(RTW.readyState===0||RTW.readyState===1))return;
+  RTW=new WebSocket(SB.replace('https://','wss://')+'/realtime/v1/websocket?apikey='+SBA+'&vsn=1.0.0');
+  RTW.onopen=function(){
+   rtSend('realtime:public:events','phx_join',{config:{postgres_changes:[{event:'INSERT',schema:'public',table:'events'}]}});
+   RTok=true;
+   clearInterval(window._rtH); window._rtH=setInterval(()=>rtSend('phoenix','heartbeat',{}),25000);
+  };
+  RTW.onmessage=function(m){try{const d=JSON.parse(m.data);if(d&&d.event==='postgres_changes'){sync(true)}}catch(e){}};
+  RTW.onclose=function(){RTok=false;clearInterval(window._rtH);setTimeout(startRealtime,8000)};
+  RTW.onerror=function(){try{RTW.close()}catch(e){}}
+ }catch(e){setTimeout(startRealtime,15000)}
 }
 async function adminDo(kind,payload){
  if(!SBADMIN)return false;
@@ -1751,7 +1767,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=132;
+const VER=133;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1778,7 +1794,7 @@ function checkVer(){
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
- const SWV='132';
+ const SWV='133';
  try{
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     const ping=()=>{try{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({ver:SWV})}catch(e){}};
@@ -1793,7 +1809,7 @@ if('serviceWorker' in navigator){
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
  setTimeout(checkVer,3000);
 }
-function bootSync(){sync(true).then(()=>{try{logApp()}catch(e){}setTimeout(()=>{if(!CUR)bootSync()},5000)}).catch(()=>setTimeout(bootSync,5000))}
+function bootSync(){sync(true).then(()=>{try{logApp()}catch(e){}try{startRealtime()}catch(e){}setTimeout(()=>{if(!CUR)bootSync()},5000)}).catch(()=>setTimeout(bootSync,5000))}
 let _es=null,_bo=4000,_tries=0,_poll=null;
 function stopStream(){try{if(_es){_es.close();_es=null}}catch(e){}}
 function startPoll(){if(_poll)return;LINK='poll';redraw();_poll=setInterval(()=>{if(!document.hidden)sync(true)},45000)}
@@ -1813,7 +1829,7 @@ function connect(){
  }catch(e){startPoll()}
 }
 bootSync();
-setInterval(()=>{if(!document.hidden)sync(true)},4000);
+setInterval(()=>{if(!document.hidden&&!RTok)sync(true)},12000);
 setInterval(()=>{if(pending())flushOutbox()},15000);
 window.addEventListener('online',()=>sync(true));
 setInterval(()=>{const v=view.name;if(v==='driver'||v==='admin'||v==='drivertrip'||v==='admintrip'||v==='driverstop'||v==='apppeople')redraw()},30000);
