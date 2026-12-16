@@ -541,7 +541,7 @@ function driver(){
   <div class="divider"></div><div class="row"><span class="chip ${t.started?'':'grey'}">${t.started?'متحرك':'لسه واقف'}</span>
   <span class="t2">${dirlbl(t.dir)}</span></div></button>`}).join('');
  $(brand('السواق')+`<h1>رحلاتي</h1>${cards}<button class="btn ghost" onclick="go('home')">رجوع</button>
- <button class="btn ghost" onclick="staffOut()" style="font-size:13px;opacity:.75">تسجيل خروج</button>`);
+`);
 }
 function driverTrip(id){
  if(db.auth!=='driver'){view={name:'pass'};return askPass('driver')}
@@ -690,7 +690,7 @@ function admin(){
  </div>
  <button class="btn" onclick="addTrip()">احفظ الرحلة</button>
  <button class="btn ghost" onclick="go('home')">رجوع</button>
- <button class="btn ghost" onclick="staffOut()" style="font-size:13px;opacity:.75">تسجيل خروج</button>`);
+`);
 }
 function adminRegs(){
  const list=Object.keys(db.regs||{}).map(k=>Object.assign({i:+k},db.regs[k])).sort((a,b)=>(b.t||0)-(a.t||0));
