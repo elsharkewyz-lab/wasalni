@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="153">
-<!-- ver 153 -->
+<meta name="app-ver" content="154">
+<!-- ver 154 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -352,6 +352,8 @@ function linkOk(){LINK='live';LINKT=Date.now();redraw()}
 function sessionDead(){
  if(window._authDead)return;
  window._authDead=1; window._authMsg='الكود بتاعك خلص. ادخل بكودك تاني.';
+ db.outbox=(db.outbox||[]).filter(e=>!(e&&(e.k==='b'||e.k==='c')));
+ try{save()}catch(e){}
  try{sTokSet('')}catch(e){}
  if(view.name!=='login'){view={name:'login'};login()}
 }
@@ -398,6 +400,10 @@ async function syncSB(force){
     try{localStorage.setItem('wprof',JSON.stringify(p))}catch(e){}
    }
    if(my&&my.vote){db.votes=Object.assign({},db.votes||{});db.votes[db.stu]={d:my.vote.d,t:my.vote.t,n:my.vote.n,ph:my.vote.ph,st:my.vote.st,c:my.vote.c,e:my.vote.e}}
+   if(my&&Array.isArray(my.bookings)){
+    const srvIds=new Set(my.bookings.map(b=>b.id));
+    db.bookings=(db.bookings||[]).filter(b=>!(+b.ri===db.stu)||srvIds.has(b.id));
+   }
    if(my&&my.bookings&&my.bookings.length){
     const srv=my.bookings.map(sbBk);
     const k=b=>b.tripId+'|'+(b.bus||'')+'|'+b.seat;
@@ -1044,6 +1050,9 @@ function saveTrip(id){
  const pv=g('e_price'); if(pv!==''){const pv2=+pv; if(pv2&&pv2!==priceFor(t)){t.price=pv2;t.priceSet=true}}
  t.driver=g('e_driver')||t.driver;
  t.plate=g('e_plate')||t.plate;
+ const stTxt=(document.getElementById('e_stops')||{}).value||'';
+ const stList=stTxt.split('\n').map(x=>x.trim()).filter(Boolean);
+ if(stList.length)t.stops=stList;
  db.trips=db.trips.map(x=>x.id===id?t:x);
  pubTrips(t);adminTrip(id);
 }
@@ -1762,6 +1771,9 @@ function adminTrip(id){
   <label style="display:block;margin-top:10px">السعر (جنيه)</label><input id="e_price" type="number" value="${+t.price||70}">
   <label style="display:block;margin-top:10px">السواق</label><input id="e_driver" value="${esc(t.driver||'')}" placeholder="اسم السواق">
   <label style="display:block;margin-top:10px">العربية</label><input id="e_plate" value="${esc(t.plate||'')}">
+ <label style="display:block;margin-top:10px">المحطات (كل محطة في سطر)</label>
+ <textarea id="e_stops" rows="6" style="width:100%;font-family:inherit;font-size:14px">${esc((t.stops&&t.stops.length?t.stops:STOPS).join('\n'))}</textarea>
+ <div class="small">${(t.dir==='back')?'الرحلة دي جاي — رتّب المحطات بترتيب النزول.':'الرحلة دي رايح — رتّب المحطات بترتيب الطلوع.'}</div>
  </div>
  <button class="btn" onclick="saveTrip('${t.id}')">احفظ التعديل</button>
  <button class="btn ghost" onclick="delTrip('${t.id}')" style="color:#ff8f8f">احذف الرحلة</button>
@@ -1816,7 +1828,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=153;
+const VER=154;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1843,7 +1855,7 @@ function checkVer(){
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
- const SWV='153';
+ const SWV='154';
  try{
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     const ping=()=>{try{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({ver:SWV})}catch(e){}};
