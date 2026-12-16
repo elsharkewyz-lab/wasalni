@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="123">
-<!-- ver 123 -->
+<meta name="app-ver" content="124">
+<!-- ver 124 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -347,7 +347,7 @@ async function sync(force,evsIn){
   }
   const map=new Map(), cancel=new Set(), used=new Set(), remote=new Set(), regs=new Map(), freed=new Set(), del=new Set(), delT=new Map();
   let drvList=null, tripList=null;
-  const votes=new Map(), attNew=new Map(), opMap=new Map(); let cyRec=null, roRec=null; vdSet=new Map(), vdUnSet=new Map(), vdPurge=new Map(); let vdClr=false, vdClrT=0;
+  const votes=new Map(), attNew=new Map(), opMap=new Map(), apMap=new Map(); let cyRec=null, roRec=null; vdSet=new Map(), vdUnSet=new Map(), vdPurge=new Map(); let vdClr=false, vdClrT=0;
   for(const e of evs){
     let d;try{d=JSON.parse(e.message)}catch(_){continue}
     if(!d||!d.k)continue;
@@ -367,6 +367,8 @@ async function sync(force,evsIn){
         if(!prev||tt>=(prev.t||0)) attNew.set(kk, d.on?{i:+d.i,d:dayKey(tt),v:'yes',t:tt,n:'',st:''}:{del:true,t:tt})}}
     else if(d.k==='ro'){const tt=((e.time||0)*1000)||d.t||0; if(!roRec||tt>=(roRec.t||0))roRec={on:!!d.on,t:tt}}
     else if(d.k==='cy'&&d.n!=null){const tt=((e.time||0)*1000)||d.t||0; if(!cyRec||tt>=(cyRec.t||0))cyRec={n:+d.n,t:tt}}
+    else if(d.k==='ap'&&d.id){const tt=((e.time||0)*1000)||d.t||0; const cur=apMap.get(d.id)||{};
+      apMap.set(d.id,{id:d.id,t:cur.t||tt,inst:(d.inst?1:(cur.inst||0)),n:d.n||cur.n||'',ph:d.ph||cur.ph||'',st:d.st||cur.st||'',code:(d.code!=null?d.code:(cur.code!=null?cur.code:null))});}
     else if(d.k==='op'&&d.i!=null){const k=+d.i, tt=d.t||0, prev=opMap.get(k);
       opMap.set(k,{n:Math.max(d.n||0,(prev&&prev.n)||0),first:Math.min((prev&&prev.first)||tt,tt),last:Math.max((prev&&prev.last)||0,tt),st:(tt>=((prev&&prev.last)||0))?!!d.st:!!(prev&&prev.st)})}
     else if(d.k==='att'&&d.i!=null){const k=(+d.i)+'|'+(d.d||dayKey(d.t||Date.now())), tt=d.t||0; const prev=attNew.get(k); if(!prev||tt>=(prev.t||0)) attNew.set(k, d.v?{i:+d.i,d:(d.d||dayKey(tt)),v:d.v,t:tt,n:d.n||'',st:d.st||''}:{del:true,t:tt})}
@@ -414,6 +416,7 @@ async function sync(force,evsIn){
   db.regs=regsAll;
   if(roRec)db.regOpen={on:roRec.on,t:roRec.t};   /* the topic's newest record always wins over whatever this phone had stored */
   if(cyRec)db.cycle={n:cyRec.n,t:cyRec.t};
+  if(apMap.size){const oo=Object.assign({},db.apps||{});for(const [k,x] of apMap){const cur=oo[k]||{};oo[k]={id:k,t:cur.t||x.t,inst:Math.max(x.inst||0,cur.inst||0),n:x.n||cur.n||'',ph:x.ph||cur.ph||'',st:x.st||cur.st||'',code:(x.code!=null?x.code:(cur.code!=null?cur.code:null))}}db.apps=oo}
   if(opMap.size){const oo=Object.assign({},db.opens||{});for(const [k,x] of opMap){const cur=oo[k]||{};oo[k]={n:Math.max(x.n||0,cur.n||0),first:Math.min(x.first||0,cur.first||0)||x.first,last:Math.max(x.last||0,cur.last||0),st:(x.last>=cur.last)?!!x.st:!!cur.st}}db.opens=oo}
   if(attNew.size){const aa=Object.assign({},db.att||{});for(const [k,x] of attNew){const cur=aa[k];if(x.del){if(!cur||(cur.t||0)<=(x.t||0))delete aa[k]}else if(!cur||(x.t||0)>=(cur.t||0))aa[k]=x}db.att=aa}
   if(votes.size){const vv=Object.assign({},db.votes||{});for(const [k,x] of votes){if(!vv[k]||(x.t||0)>=(vv[k].t||0))vv[k]=x}db.votes=vv}
@@ -1164,6 +1167,7 @@ async function confirmVote(){
  const img=(db.photos||{})[db.stu]||'';
  save();
  send({k:'v',i:db.stu,d:rec.d,t:rec.t,n:nm,ph:ph,st:st,c:cy,img:img});
+ try{logApp(true)}catch(e){}
  send({k:'r',i:db.stu,name:nm,yr:prof.year,col:prof.college,t:rec.t,img:img});
  if(db.regDel&&db.regDel.length&&db.regDel.indexOf(db.stu)>=0){db.regDel=db.regDel.filter(x=>x!==db.stu);db.regDelT=Object.assign({},db.regDelT||{});delete db.regDelT[db.stu];save()}
  try{localStorage.removeItem('wpend')}catch(e){} window._pendD=null; window._vfName=null; window._vfPh=null;
@@ -1179,6 +1183,43 @@ function appCounts(){
  const total=oks.reduce((s,k)=>s+(((db.opens[k]||{}).n)||0),0);
  const inst=oks.filter(k=>!!(db.opens[k]||{}).st).length;
  return {used:used,all:all,cyc:c.both+c.out+c.back,openers:oks.length,totalOpens:total,installed:inst};
+}
+function logApp(force){
+ try{
+  let dev=localStorage.getItem('wdev');
+  if(!dev){dev='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);try{localStorage.setItem('wdev',dev)}catch(e){}}
+  const inst=isInstalled()?1:0;
+  let was=''; try{was=localStorage.getItem('wap_'+dev)||''}catch(e){}
+  if(!force&&(was==='i'||was===(inst?'i':'o')))return;
+  try{localStorage.setItem('wap_'+dev,inst?'i':'o')}catch(e){}
+  const prof=db.profile||{};
+  send({k:'ap',id:dev,t:Date.now(),inst:inst,n:prof.name||'',ph:prof.phone||'',st:window._st||'',code:(db.stu!=null?db.stu:null)});
+ }catch(e){}
+}
+function unseenApps(){const seen=+(db.appsSeen||0);return Object.keys(db.apps||{}).filter(k=>((db.apps[k]||{}).t||0)>seen).length}
+function markAppsSeen(){db.appsSeen=Date.now();save();adminApps()}
+function adminApps(){
+ if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
+ view={name:'adminapps'};
+ const seen=+(db.appsSeen||0);
+ const list=Object.keys(db.apps||{}).map(k=>Object.assign({id:k},db.apps[k]||{})).sort((a,b)=>(b.t||0)-(a.t||0));
+ const rows=list.length?list.map(a=>{
+  const nm=a.n||'فتح التطبيق بس';
+  const when=(function(t){if(!t)return '';const d=new Date(t);return ar(d.getDate())+'/'+ar(d.getMonth()+1)+' • '+ar(d.getHours())+':'+String(d.getMinutes()).padStart(2,'0')})(a.t);
+  return `<div class="li">${ava(a.code==null?0:a.code,(nm||'•').trim()[0],40)}<div style="flex:1"><div class="t1" style="font-size:14px">${esc(nm)}${(a.t||0)>seen?' <span style="color:#FFC24B">•</span>':''}</div>
+  <div class="t2">${a.ph?`<a href="tel:${esc(a.ph)}" style="color:#FFC24B;text-decoration:none">${esc(a.ph)}</a>`:'مفيش رقم'}${a.st?' • '+esc(a.st):''}</div>
+  <div class="t2">${when}${a.code!=null?' • كود '+ar(a.code+1):''}</div></div>
+  <span class="chip ${a.inst?'':'grey'}" style="${a.inst?'border-color:rgba(53,211,143,.5);color:#7be8b4':''}">${a.inst?'متسطّب':'فتح بس'}</span></div>`}).join(''):'<div class="t2">لسه محدش فتح التطبيق</div>';
+ const inst=list.filter(a=>a.inst).length;
+ $(brand('الأدمن')+`<h1 style="font-size:22px">التطبيق</h1>
+ <div class="sub">${ar(list.length)} جهاز فتح التطبيق • ${ar(inst)} وسطّبوه على الشاشة</div>
+ <div class="row" style="gap:10px;margin-top:12px">
+  <div class="card" style="flex:1;text-align:center"><div style="font-size:26px;font-weight:900;color:var(--gold)">${ar(unseenApps())}</div><div class="t2">جديد</div></div>
+  <div class="card" style="flex:1;text-align:center"><div style="font-size:26px;font-weight:900">${ar(list.length)}</div><div class="t2">كل الأجهزة</div></div>
+ </div>
+ <div class="card" style="margin-top:12px">${rows}</div>
+ <button class="btn ghost" onclick="markAppsSeen()">علّم الكل مقروء</button>
+ <button class="btn ghost" onclick="go('admin')">رجوع</button>`);
 }
 function appPeople(){
  if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
@@ -1424,7 +1465,8 @@ function admin(){
   <span class="t2">${ar(t.stops.length)} محطات</span></div></button>`}).join('');
  const nreg=Object.keys(db.votes||{}).filter(k=>{const v=db.votes[k]||{};return v.n&&v.ph&&v.st&&!isDel(+k)&&v.c===cycleNow()}).length;
  const nbook=(function(){const m=new Set();(db.bookings||[]).forEach(b=>{if(trip(b.tripId))m.add(stuKey(b))});return m.size})();
- $(brand('الأدمن')+`<div class="card" onclick="appPeople()" style="margin-bottom:10px;cursor:pointer"><div class="row"><div><div class="t1">التطبيق</div><div class="t2">مين نزّله ومين سجّل — اضغط للتفاصيل</div></div><span class="price">${ar(appCounts().used)}</span></div>
+ $(brand('الأدمن')+`<div class="card" onclick="adminApps()" style="margin-bottom:10px;cursor:pointer;border-color:rgba(255,194,75,.5)"><div class="row"><div><div class="t1">جديد على التطبيق</div><div class="t2">مين فتح التطبيق ومين وسطّبه — اضغط للتفاصيل</div></div><span class="price">${ar(unseenApps())}</span></div></div>
+ <div class="card" onclick="appPeople()" style="margin-bottom:10px;cursor:pointer"><div class="row"><div><div class="t1">التطبيق</div><div class="t2">مين نزّله ومين سجّل — اضغط للتفاصيل</div></div><span class="price">${ar(appCounts().used)}</span></div>
  <div class="divider"></div>
  <div class="row"><span class="t2">فتحوا التطبيق</span><span class="t1">${ar(appCounts().used)}</span></div>
  <div class="row" style="margin-top:8px"><span class="t2">سجّلوا بياناتهم</span><span class="t1">${ar(appCounts().all)}</span></div>
@@ -1570,7 +1612,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=123;
+const VER=124;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1597,7 +1639,7 @@ function checkVer(){
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
- const SWV='123';
+ const SWV='124';
  try{
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     const ping=()=>{try{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({ver:SWV})}catch(e){}};
@@ -1612,7 +1654,7 @@ if('serviceWorker' in navigator){
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
  setTimeout(checkVer,3000);
 }
-function bootSync(){sync(true).then(()=>{if(CUR)connect();else setTimeout(bootSync,5000)}).catch(()=>setTimeout(bootSync,5000))}
+function bootSync(){sync(true).then(()=>{try{logApp()}catch(e){}if(CUR)connect();else setTimeout(bootSync,5000)}).catch(()=>setTimeout(bootSync,5000))}
 let _es=null,_bo=4000,_tries=0,_poll=null;
 function stopStream(){try{if(_es){_es.close();_es=null}}catch(e){}}
 function startPoll(){if(_poll)return;LINK='poll';redraw();_poll=setInterval(()=>{if(!document.hidden)sync(true)},45000)}
