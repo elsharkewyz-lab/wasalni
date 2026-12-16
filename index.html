@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="140">
-<!-- ver 140 -->
+<meta name="app-ver" content="141">
+<!-- ver 141 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -359,6 +359,8 @@ async function syncSB(force){
    db.apps=ap;
    const op={};(snap.opens||[]).forEach(o=>{op[o.code]={n:o.n,first:o.first,last:o.last,st:o.st}});
    db.opens=op;
+   const at={};(snap.att||[]).forEach(a=>{at[a.code+'|'+a.d]={v:a.v,t:a.t,n:a.n,st:a.st}});
+   db.att=at;
   } else if(SBDRIVER){
    const ds=await sbRpc('driver_snapshot',{pw:SBDRIVER});
    const by=new Map((db.bookings||[]).map(b=>[b.id,b]));
@@ -577,7 +579,9 @@ async function publish(obj){
    const r=await sbRpc('student_book',{tok:sTok(),p_trip:obj.tripId,p_bus:obj.bus||'',p_seat:obj.seat,p_name:obj.name||'',p_stop:obj.stop||'',p_paid:obj.paid||0,p_yr:obj.yr||'',p_col:obj.col||''});
    if(r&&r.ok)return true;
    if(r&&r.why==='taken'){alert('الكرسي ده اتحجز. اختار كرسي تاني.');return false}
-   if(r&&(r.why==='no_trip'||r.why==='no_bus'||r.why==='bad_seat')){alert('الرحلة دي اتغيرت. اختار من الأول.');return false}
+   if(r&&r.why==='no_trip'){alert('الرحلة دي مش موجودة. اختار رحلة تانية.');return false}
+   if(r&&r.why==='no_bus'){alert('الباص ده مش موجود في الرحلة. اختار باص تاني.');return false}
+   if(r&&r.why==='bad_seat'){alert('الكرسي ده مش موجود. اختار كرسي تاني.');return false}
    if(r&&r.why==='auth'){alert('لازم تدخل بكودك تاني.');return false}
   }
  }catch(e){}
@@ -696,7 +700,7 @@ function login(){
   <a class="btn ghost" href="${waLink(WA2)}" style="display:block;text-align:center;text-decoration:none;margin-top:8px">واتساب ${WA2D}</a>
  </div>
  <div class="card"><label>عندك باسورد؟ اكتبه هنا</label>
- <input id="pw" placeholder="٦ أرقام" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" spellcheck="false"
+ <input id="pw" placeholder="الكود بتاعك" inputmode="text" maxlength="12" autocomplete="off" spellcheck="false" autocapitalize="characters" style="text-transform:uppercase"
   style="text-align:center;font-weight:900;letter-spacing:6px;font-size:22px"></div>
  <button class="btn" onclick="doLogin()">دخول</button>
  <div class="small" style="margin-top:6px">بتكتبه مرة واحدة بس — بعد كده التطبيق بيفتح لوحده على طول.</div>
@@ -819,7 +823,7 @@ async function confirmBook(){
  db.bookings=(db.bookings||[]).concat([{id:id,tripId:t.id,bus:busId,seat:seat,seats:nSeats,name:draft.name,stop:draft.stop,paid:paid,yr:(db.profile||{}).year,col:(db.profile||{}).college,ri:db.stu}]);
  save();
  const _sent=await send({k:'b',id:id,tripId:t.id,bus:busId,seat:seat,seats:nSeats,name:draft.name,stop:draft.stop,paid:paid,yr:(db.profile||{}).year,col:(db.profile||{}).college,ri:db.stu});
- if(!_sent)alert('مفيش نت دلوقتي — حجزك محفوظ على الموبايل وهيتنشر أول ما الشبكة ترجع. مش متأكد منه لحد ساعتها.');
+ if(!_sent){alert('الحجز متمش. جرّب تاني، ولو فضل مش ماشي قولنا.');} 
  recVote(ROUND?'both':(draft.dir||((t.dir||'out')==='back'?'back':'out')));
  if(ROUND&&(t.dir||'out')==='out'){
   const backT=db.trips.find(x=>(x.dir||'out')==='back'&&!mineAll().some(m=>m.tripId===x.id));
@@ -1362,7 +1366,7 @@ async function confirmVote(){
 }
 function tsStr(t){if(!t)return '';try{const d=new Date(t);return d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})+' • '+d.toLocaleDateString('ar-EG',{day:'numeric',month:'numeric'})}catch(e){return ''}}
 function appCounts(){
- const used=(db.usedPw||[]).length;
+ const used=Object.keys(db.apps||{}).filter(k=>!(db.apps[k]||{}).del).length;
  let all=0; for(const k in (db.votes||{})){if(!isDel(+k))all++}
  const c=voteCounts();
  const oks=Object.keys(db.opens||{}).filter(k=>((db.opens[k]||{}).n||0)>0);
@@ -1840,7 +1844,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=140;
+const VER=141;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1867,7 +1871,7 @@ function checkVer(){
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
- const SWV='140';
+ const SWV='141';
  try{
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     const ping=()=>{try{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({ver:SWV})}catch(e){}};
