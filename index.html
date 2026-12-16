@@ -1087,16 +1087,22 @@ function admin(){
 `);
 }
 function adminRegs(){
- const list=Object.keys(db.regs||{}).map(k=>Object.assign({i:+k},db.regs[k])).sort((a,b)=>(b.t||0)-(a.t||0));
- const rows=list.length?list.map(r=>`<div class="li">${ava(r.i,(r.name||'•').trim()[0],38)}
-  <div style="flex:1"><div class="t1" style="font-size:14px">${esc(r.name||'بدون اسم')}</div>
-  <div class="t2">${r.yr?esc(yrLbl(r.yr)):''}${r.col?(' • '+esc(r.col)):''} • كود ${ar(r.i+1)}</div></div>
-  <button class="chip grey" style="border:0;font-family:inherit" onclick="freeCode(${r.i})">تحرير</button>
-  <button class="chip grey" style="border:0;font-family:inherit;margin-right:6px" onclick="delReg(${r.i})">حذف</button></div>`).join(''):'<div class="t2">لسه محدش سجل</div>';
+ if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
+ view={name:'adminregs'};
+ const cy=cycleNow();
+ const regs=Object.keys(db.votes||{}).map(k=>Object.assign({i:+k},db.votes[k]))
+  .filter(v=>v.n&&v.ph&&v.st&&!isDel(v.i))
+  .sort((a,b)=>(b.t||0)-(a.t||0));
+ const cur=regs.filter(v=>v.c===cy).length;
+ const rows=regs.length?regs.map(v=>`<div class="li" onclick="adminPerson(${v.i})" style="cursor:pointer">${ava(v.i,(v.n||'•').trim()[0],40)}
+  <div style="flex:1"><div class="t1" style="font-size:14px">${esc(v.n)}</div>
+  <div class="t2">${v.st?esc(v.st):'مفيش محطة'}</div>
+  <div class="t2"><a href="tel:${esc(v.ph)}" style="color:#FFC24B;text-decoration:none">${esc(v.ph)}</a></div></div>
+  <span class="chip">${v.c===cy?'الدورة دي':'قديم'}</span></div>`).join(''):'<div class="t2">لسه محدش سجل</div>';
  $(brand('الأدمن')+`<h1 style="font-size:22px">المسجلين</h1>
- <div class="sub">${ar(list.length)} طالب سجلوا في التطبيق</div>
+ <div class="sub">${ar(regs.length)} سجلوا — منهم ${ar(cur)} في الدورة دي</div>
  <div class="card" style="margin-top:14px">${rows}</div>
- <div class="small">الصورة بتوصل للسيرفر لما الطالب يسجل، والسواق والأدمن بس اللي بيشوفوها.</div>
+ <div class="small">دوس على أي حد تشوف صورته ومحطته وحضوره.</div>
  <button class="btn ghost" onclick="go('admin')">رجوع</button>`);
 }
 function freeCode(i){
@@ -1158,13 +1164,14 @@ function go(v){
  else if(v==='drivers'){view={name:'drivers'};drivers()}
  else if(v==='vote'){view={name:'vote'};vote()}
  else if(v==='adminvotes'){view={name:'adminvotes'};adminVotes()}
+ else if(v==='adminregs'){view={name:'adminregs'};adminRegs()}
 }
 window.go=go;window.pick=pick;window.confirmBook=confirmBook;window.seats=seats;
 window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.setVote=setVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=58;
+const VER=59;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
