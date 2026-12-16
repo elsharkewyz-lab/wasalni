@@ -353,7 +353,7 @@ function home(){
  <div style="font-size:40px;font-weight:900;margin-top:16px">وصلني</div>
  <div class="bsub" style="font-size:15px;margin-top:6px">WASALNI TRAVEL</div>
  <div class="sub" style="margin-top:10px">رحلات جامعة الزقازيق الأهلية</div>
- <div class="small" style="opacity:.45;margin-top:6px">نسخة ٣١</div>
+ <div class="small" style="opacity:.45;margin-top:6px">نسخة ${ar(VER)}</div>
  <div style="margin-top:34px;display:flex;flex-direction:column;gap:12px">
  <div class="card row" style="text-align:right;width:100%">
  <span style="font-size:18px;font-weight:900">طالب</span>
@@ -372,7 +372,9 @@ function direction(){
  if(!stuOk()){view={name:'login'};return login()}
  if(!profOk()){view={name:'profile'};return profile()}
  $(brand('طالب')+`<h1>رايح ولا جاي؟</h1><div class="sub">اختار نوع رحلتك</div>
- <div style="margin-top:20px;display:flex;flex-direction:column;gap:12px">
+ ${(()=>{const c=voteCounts();return `<div class="card" style="margin-top:14px"><div class="row"><div class="t2">التصويت دلوقتي</div><span class="chip">بيتسجل مع حجزك</span></div>
+ <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><span class="chip">رايح و جاي ${ar(c.both)}</span><span class="chip">رايح فقط ${ar(c.out)}</span><span class="chip">جاي فقط ${ar(c.back)}</span></div></div>`})()}
+ <div style="margin-top:16px;display:flex;flex-direction:column;gap:12px">
   <button class="card row" onclick="setDir('both')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer">
    <span style="font-size:18px;font-weight:900">رايح جاي</span><span class="chip">${ar(BOTH)} ج</span></button>
   <button class="card row" onclick="setDir('out')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer">
@@ -499,6 +501,7 @@ async function confirmBook(){
  db.bookings=(db.bookings||[]).concat([{id:id,tripId:t.id,seat:draft.seat,name:draft.name,stop:draft.stop,paid:paid,yr:(db.profile||{}).year,col:(db.profile||{}).college,ri:db.stu}]);
  save();
  send({k:'b',id:id,tripId:t.id,seat:draft.seat,name:draft.name,stop:draft.stop,paid:paid,yr:(db.profile||{}).year,col:(db.profile||{}).college,ri:db.stu});
+ recVote(ROUND?'both':(draft.dir||((t.dir||'out')==='back'?'back':'out')));
  if(ROUND&&(t.dir||'out')==='out'){
   const backT=db.trips.find(x=>(x.dir||'out')==='back'&&!mineAll().some(m=>m.tripId===x.id));
   if(backT){await sync(true);return seats(backT.id)}
@@ -670,7 +673,7 @@ function vote(){
   <span class="t1" style="font-size:18px">${lbl}</span>
   <span class="chip">${ar(c[d])} صوت</span></button>`).join('');
  $(brand('طالب')+`<h1 style="font-size:26px">صوّت</h1>
- <div class="sub">إنت رايح ولا جاي؟ التصويت بيساعدنا نظبط عدد الباصات.</div>
+ <div class="sub">إنت رايح ولا جاي؟ التصويت بيتسجل لوحده لما تحجز كرسيك، وتقدر تغيّره من هنا.</div>
  <div class="card" style="margin-top:12px;border-color:rgba(255,194,75,.35)"><div class="row"><div class="t2">دورة ${ar(cy+1)}</div><span class="chip">بتتغير كل ٢٠ ساعة</span></div>
  <div class="small" style="margin-top:6px">الدورة الجديدة بعد <b id="vleft">${leftTxt()}</b> — والتصويت بيبدأ من الأول.</div></div>
  <div style="margin-top:16px;display:flex;flex-direction:column;gap:12px">${btns}</div>
@@ -682,6 +685,12 @@ function vote(){
  window._vT=setInterval(()=>{const el=document.getElementById('vleft');if(!el||view.name!=='vote'){clearInterval(window._vT);return}
   if(cycleNow()!==cy0){clearInterval(window._vT);vote();return}
   el.textContent=leftTxt()},1000);
+}
+function recVote(d){
+ if(db.stu==null||db.stu<0)return;
+ const nm=(db.profile||{}).name||'',now=Date.now(),cy=cycleNow();
+ db.votes=Object.assign({},db.votes); db.votes[db.stu]={d:d,t:now,n:nm,c:cy};
+ save(); send({k:'v',i:db.stu,d:d,t:now,n:nm,c:cy});
 }
 function setVote(d){
  if(!stuOk()){view={name:'login'};return login()}
@@ -852,7 +861,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.setVote=setVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=31;
+const VER=32;
 function checkVer(){
  try{const last=+(sessionStorage.getItem('wzReload')||0);if(Date.now()-last<20000)return}catch(e){}
  fetch('./sw.js',{cache:'no-store'}).then(r=>r.text()).then(t=>{
