@@ -1053,7 +1053,7 @@ function admin(){
   <div class="t2">${esc(t.time)} • ${esc(t.driver)} • ${ar(t.price)} ج</div></div><span class="chip">${ar(bk.length)}/${ar(14)}</span></div>
   <div class="divider"></div><div class="row"><span class="chip ${t.started?'':'grey'}">${t.started?'متحرك':'واقف'}</span>
   <span class="t2">${ar(t.stops.length)} محطات</span></div></button>`}).join('');
- const nreg=Object.keys(db.regs||{}).length;
+ const nreg=Object.keys(db.votes||{}).filter(k=>{const v=db.votes[k]||{};return v.n&&v.ph&&v.st&&!isDel(+k)}).length;
  const nbook=(function(){const m=new Set();(db.bookings||[]).forEach(b=>{if(trip(b.tripId))m.add(stuKey(b))});return m.size})();
  $(brand('الأدمن')+`<div class="card" onclick="appPeople()" style="margin-bottom:10px;cursor:pointer"><div class="row"><div><div class="t1">التطبيق</div><div class="t2">مين نزّله ومين سجّل — اضغط للتفاصيل</div></div><span class="price">${ar(appCounts().used)}</span></div>
  <div class="divider"></div>
