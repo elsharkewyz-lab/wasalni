@@ -870,6 +870,38 @@ function appCounts(){
  const c=voteCounts();
  return {used:used,all:all,cyc:c.both+c.out+c.back};
 }
+function appPeople(){
+ if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
+ view={name:'apppeople'};
+ const cy=cycleNow(), a=appCounts();
+ const regs=[]; for(const k in (db.votes||{})){const v=db.votes[k]||{};if(v.c===cy)regs.push(Object.assign({i:+k},v))}
+ regs.sort((x,y)=>(y.t||0)-(x.t||0));
+ const have=new Set(regs.map(v=>v.i));
+ const opened=[];
+ (db.usedPw||[]).forEach(i=>{if(!have.has(+i))opened.push(+i)});
+ opened.sort((x,y)=>x-y);
+ const regRows=regs.map(v=>`<div class="li" onclick="adminPerson(${v.i})" style="cursor:pointer">${ava(v.i,((v.n||'•').trim()[0]),40)}
+  <div style="flex:1"><div class="t1" style="font-size:14px">${esc(v.n||'بدون اسم')}</div>
+  <div class="t2">${vlabel(v.d||'both')} • ${v.st?esc(v.st):'مفيش محطة'}</div>
+  <div class="t2">${v.ph?`<a href="tel:${esc(v.ph)}" style="color:#FFC24B;text-decoration:none">${esc(v.ph)}</a>`:'مفيش رقم'}</div></div>
+  <span class="chip">كود ${ar(v.i+1)}</span></div>`).join('');
+ const openRows=opened.map(i=>{
+  const nm=((db.regs||{})[i]||{}).name||'';
+  return `<div class="li">${ava(i,(nm||'•').trim()[0],40)}<div style="flex:1"><div class="t1" style="font-size:14px">${nm?esc(nm):'فتح بس'}</div>
+  <div class="t2">دخل التطبيق وماكمّلش بياناته</div></div><span class="chip grey">كود ${ar(i+1)}</span></div>`}).join('');
+ $(brand('الأدمن')+`<h1 style="font-size:22px">التطبيق</h1>
+ <div class="sub">مين نزّل ومين سجّل</div>
+ <div class="card" style="margin-top:12px">
+  <div class="row"><span class="t2">فتحوا التطبيق</span><span class="t1">${ar(a.used)}</span></div>
+  <div class="row" style="margin-top:8px"><span class="t2">سجّلوا بياناتهم</span><span class="t1">${ar(a.all)}</span></div>
+  <div class="row" style="margin-top:8px"><span class="t2">الدورة الحالية</span><span class="t1">${ar(a.cyc)}</span></div>
+ </div>
+ <h2>مسجلين في الدورة (${ar(regs.length)})</h2>
+ ${regRows?`<div class="card">${regRows}</div>`:'<div class="card"><div class="t2">مفيش حد سجّل في الدورة دي</div></div>'}
+ <h2>فتحوا وما سجلوش (${ar(opened.length)})</h2>
+ ${openRows?`<div class="card">${openRows}</div>`:'<div class="card"><div class="t2">كل اللي فتحوا سجلوا</div></div>'}
+ <button class="btn ghost" onclick="go('admin')">رجوع</button>`);
+}
 function adminPerson(code){
  if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
  const v=(db.votes||{})[code]; if(!v)return adminVotes();
@@ -955,7 +987,7 @@ function admin(){
   <span class="t2">${ar(t.stops.length)} محطات</span></div></button>`}).join('');
  const nreg=Object.keys(db.regs||{}).length;
  const nbook=(function(){const m=new Set();(db.bookings||[]).forEach(b=>{if(trip(b.tripId))m.add(stuKey(b))});return m.size})();
- $(brand('الأدمن')+`<div class="card" style="margin-bottom:10px"><div class="row"><div><div class="t1">التطبيق</div><div class="t2">كام واحد نزّله وسجّل عليه</div></div><span class="price">${ar(appCounts().used)}</span></div>
+ $(brand('الأدمن')+`<div class="card" onclick="appPeople()" style="margin-bottom:10px;cursor:pointer"><div class="row"><div><div class="t1">التطبيق</div><div class="t2">مين نزّله ومين سجّل — اضغط للتفاصيل</div></div><span class="price">${ar(appCounts().used)}</span></div>
  <div class="divider"></div>
  <div class="row"><span class="t2">فتحوا التطبيق</span><span class="t1">${ar(appCounts().used)}</span></div>
  <div class="row" style="margin-top:8px"><span class="t2">سجّلوا بياناتهم</span><span class="t1">${ar(appCounts().all)}</span></div>
@@ -1064,7 +1096,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.setVote=setVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=46;
+const VER=47;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1092,7 +1124,7 @@ if('serviceWorker' in navigator){
 sync(true);
 setInterval(()=>{sync(false)},5000);
 window.addEventListener('online',()=>sync(true));
-setInterval(()=>{const v=view.name;if(v==='driver'||v==='admin'||v==='drivertrip'||v==='admintrip'||v==='driverstop')redraw()},30000);
+setInterval(()=>{const v=view.name;if(v==='driver'||v==='admin'||v==='drivertrip'||v==='admintrip'||v==='driverstop'||v==='apppeople')redraw()},30000);
 setTimeout(reReg,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync(true)});
 const _q=new URLSearchParams(location.search);
