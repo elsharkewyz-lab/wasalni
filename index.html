@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="143">
-<!-- ver 143 -->
+<meta name="app-ver" content="144">
+<!-- ver 144 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -321,7 +321,7 @@ function firstFreeSeat(t,bid){for(let n=1;n<=14;n++){if(!seatTaken(t.id,bid,n))r
 function seatTaken(id,bus,seat){
  if(seat===undefined){seat=bus;const t=trip(id);bus=(tripBuses(t)[0]||{}).id}
  return (db.bookings||[]).find(b=>b.tripId===id&&b.seat===seat&&(b.bus||((tripBuses(trip(id))[0]||{}).id))===bus)}
-function myIds(){const a=(db.mineIds&&db.mineIds.length)?db.mineIds:(db.mine?[db.mine]:[]);return a.filter(id=>db.bookings.some(b=>b.id===id))}
+function myIds(){const a=(db.mineIds&&db.mineIds.length)?db.mineIds:(db.mine?[db.mine]:[]);return [...new Set(a)].filter(id=>db.bookings.some(b=>b.id===id))}
 function myId(){const a=myIds();return a.length?a[a.length-1]:''}
 function mineAll(){return myIds().map(id=>db.bookings.find(b=>b.id===id)).filter(Boolean)}
 function mineBooking(){const id=myId();return db.bookings.find(b=>b.id===id)}
@@ -383,8 +383,12 @@ async function syncSB(force){
    }
    if(my&&my.vote){db.votes=Object.assign({},db.votes||{});db.votes[db.stu]={d:my.vote.d,t:my.vote.t,n:my.vote.n,ph:my.vote.ph,st:my.vote.st,c:my.vote.c,e:my.vote.e}}
    if(my&&my.bookings&&my.bookings.length){
+    const srv=my.bookings.map(sbBk);
+    const k=b=>b.tripId+'|'+(b.bus||'')+'|'+b.seat;
+    const sk=new Set(srv.map(k)), si=new Set(srv.map(b=>b.id));
+    db.bookings=(db.bookings||[]).filter(b=>si.has(b.id)||!sk.has(k(b)));
     const by=new Map((db.bookings||[]).map(b=>[b.id,b]));
-    my.bookings.map(sbBk).forEach(b=>by.set(b.id,b));
+    srv.forEach(b=>by.set(b.id,b));
     db.bookings=[...by.values()];
     const own=my.bookings.map(b=>b.id);
     db.mineIds=[...new Set([...(db.mineIds||[]),...own])];
@@ -577,7 +581,17 @@ async function publish(obj){
   }
   if(obj&&obj.k==='b'&&!SBADMIN){
    const r=await sbRpc('student_book',{tok:sTok(),p_trip:obj.tripId,p_bus:obj.bus||'',p_seat:obj.seat,p_name:obj.name||'',p_stop:obj.stop||'',p_paid:obj.paid||0,p_yr:obj.yr||'',p_col:obj.col||''});
-   if(r&&r.ok)return true;
+   if(r&&r.ok){
+    if(r.id&&r.id!==obj.id){                     /* the server's row replaces the local one */
+     const old=obj.id, nid=r.id;
+     db.bookings=(db.bookings||[]).map(b=>b.id===old?Object.assign({},b,{id:nid,bus:(r.bus||b.bus)}):b);
+     db.mineIds=[...new Set((db.mineIds||[]).map(x=>x===old?nid:x))];
+     if(db.mine===old)db.mine=nid;
+     try{localStorage.setItem('wmids',JSON.stringify(db.mineIds));localStorage.setItem('wme',db.mine||'')}catch(e){}
+     save();
+    }
+    return true;
+   }
    if(r&&r.why==='taken'){alert('الكرسي ده اتحجز. اختار كرسي تاني.');return false}
    if(r&&r.why==='no_trip'){alert('الرحلة دي مش موجودة. اختار رحلة تانية.');return false}
    if(r&&r.why==='no_bus'){alert('الباص ده مش موجود في الرحلة. اختار باص تاني.');return false}
@@ -751,7 +765,7 @@ function student(){
   <div class="divider"></div>
   <div class="row"><span class="chip">${ar(tripFree(t))} كراسي فاضية</span><span class="chip grey">${dirlbl(t.dir)}</span></div></button>`}).join('');
  const rtCard=ROUND?`<div class="card row" style="margin-bottom:12px"><span class="t1">رايح جاي</span><span class="price">${ar(roundPrice())}<span style="font-size:12px">ج</span></span></div>`:'';
- $(brand('طالب')+`<h1>أهلاً بيك</h1><div class="sub">اختار رحلتك</div>${rtCard}${cards||'<div class="card t2">مفيش رحلات في الاتجاه ده</div>'}
+ $(brand('طالب')+`<h1>أهلاً بيك</h1><div class="sub">اختار رحلتك</div>${rtCard}${cards||((db.trips&&db.trips.length)?'<div class="card t2">مفيش رحلات في الاتجاه ده</div>':'<div class="card t2">مقدرناش نجيب الرحلات. اتأكد من النت وجرّب تاني.</div>')}
  <div class="small">${linkTxt()}</div>
  <button class="btn ghost" onclick="go('direction')">رجوع</button>`);
 }
@@ -834,7 +848,11 @@ async function confirmBook(){
  if(b)myTrip(b); else {alert('حصلت مشكلة، جرب تاني');go('student')}
 }
 function myTrip(b){
- const t=trip(b.tripId)||db.trips[0];
+ const t=trip(b.tripId)||(db.trips||[])[0];
+ if(!t){$(brand('رحلتك')+`<h1>حجزك</h1><div class="card"><div class="t1">كرسي ${ar(b.seat)}</div>
+  <div class="t2" style="margin-top:6px">مقدرناش نجيب تفاصيل الرحلة دلوقتي. اتأكد من النت وجرّب تاني.</div></div>
+  <button class="btn" onclick="sync(true).then(()=>redraw())">جرّب تاني</button>
+  <button class="btn ghost" onclick="go('student')">رجوع</button>`);return}
  const legs=(db.mineIds&&db.mineIds.length?db.mineIds:[b.id]).map(id=>(db.bookings||[]).find(x=>x.id===id)).filter(Boolean);
  const legCard=legs.length>1?`<div class="card"><div class="t2" style="margin-bottom:8px">رحلتين — الذهاب والرجوع</div>`+legs.map((L,i)=>{const LT=trip(L.tripId)||t;
    return `<div class="li" style="border:0;padding:8px 0"><div style="flex:1"><div class="t1" style="font-size:14px">${i===0?'الذهاب':'الرجوع'} • ${esc(LT.time)}</div>
@@ -1863,7 +1881,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=143;
+const VER=144;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1890,7 +1908,7 @@ function checkVer(){
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
- const SWV='143';
+ const SWV='144';
  try{
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     const ping=()=>{try{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({ver:SWV})}catch(e){}};
