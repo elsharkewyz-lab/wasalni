@@ -151,6 +151,7 @@ function saveProfile(){
  if(!db.profile||!db.profile.year)return alert('اختار السنة');
  if(!db.profile.college)return alert('اختار الكلية');
  try{localStorage.setItem('wprof',JSON.stringify(db.profile))}catch(e){}
+ rememberMe();
  const reg={name:nm,yr:db.profile.year,col:db.profile.college,t:Date.now()};
  db.regs=Object.assign({},db.regs); db.regs[db.stu]=reg;
  if(db.thumb){db.photos=Object.assign({},db.photos);db.photos[db.stu]=db.thumb;try{localStorage.setItem('wph',JSON.stringify(db.photos))}catch(e){}}
@@ -161,10 +162,26 @@ function saveProfile(){
 }
 const STOPS=['بنك الإسكندرية - شارع شلتوت','جيهنا','كوبري الصحارة','أبو شلبي','الصالحية','الجامعة'];
 const SEATROWS=[[1,2],[3,4,5],[6,7,8],[9,10,11],[12,13,14]];
-let db=load(), view={name:'home'}, draft={}, SYNC=false, LASTSYNC=0;
-try{if((db.stu===null||db.stu===undefined)&&db.profile&&db.profile.college){const _k=localStorage.getItem('wstuKeep');if(_k!==null){db.stu=Number(_k);localStorage.setItem('wstu',_k)}}}catch(e){}
+let db=load(), view={name:'home'}, draft={}, SYNC=false, LASTSYNC=0, ROUND=false;
+try{
+ const _m=recallMe();
+ if(!(db.profile&&db.profile.college)){
+  if(_m&&_m.p&&_m.p.college){db.profile=_m.p;try{localStorage.setItem('wprof',JSON.stringify(_m.p))}catch(e){}}
+ }
+ if(db.stu===null||db.stu===undefined){
+  const _k=localStorage.getItem('wstuKeep')||localStorage.getItem('wstu')||(_m&&_m.s!=null?String(_m.s):null);
+  if(_k!==null&&_k!==undefined&&_k!==''){db.stu=Number(_k);try{localStorage.setItem('wstu',_k)}catch(e){}}
+ }
+ if(db.stu!==null&&db.stu!==undefined&&db.profile&&db.profile.college){try{localStorage.setItem('wprof',JSON.stringify(db.profile))}catch(e){}}
+}catch(e){}
 function load(){let _o=null;try{const r=localStorage.getItem(LS);if(r)_o=JSON.parse(r)}catch(e){}
- if(_o){try{if((_o.stu===null||_o.stu===undefined)&&_o.profile&&_o.profile.college){const k=localStorage.getItem('wstuKeep');if(k!==null){_o.stu=Number(k);localStorage.setItem('wstu',k)}}}catch(e){} return _o}
+ if(_o){
+  try{
+   if(!_o.profile){const _wp=localStorage.getItem('wprof');if(_wp)_o.profile=JSON.parse(_wp)}
+   if(_o.stu===null||_o.stu===undefined){const _k=localStorage.getItem('wstuKeep')||localStorage.getItem('wstu');if(_k!==null&&_k!=='')_o.stu=Number(_k)}
+  }catch(e){}
+  return _o;
+ }
  return {trips:[
   {id:'t1',dir:'out',from:'فاقوس',to:'جامعة الزقازيق الأهلية',time:'٣:٠٠ عصراً',price:70,driver:'محمد السواق',plate:'هايس أبيض',phone:'',stops:STOPS.slice(),started:false},
   {id:'t2',dir:'back',from:'جامعة الزقازيق الأهلية',to:'فاقوس',time:'٦:٠٠ مساءً',price:70,driver:'محمد السواق',plate:'هايس أبيض',phone:'',stops:STOPS.slice(),started:false}],
@@ -176,6 +193,15 @@ const el=document.getElementById('app');
 let _rv='';
 const $=h=>{const keep=window.scrollY,same=(_rv===view.name);el.innerHTML=h;if(same){window.scrollTo(0,keep)}else{window.scrollTo(0,0);_rv=view.name}};
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+function setCookie(k,v){try{document.cookie=k+'='+encodeURIComponent(v)+';path=/;max-age=31536000;SameSite=Lax'}catch(e){}}
+function getCookie(k){try{const m=document.cookie.match('(^|;)\\s*'+k+'=([^;]+)');return m?decodeURIComponent(m[2]):null}catch(e){return null}}
+function rememberMe(){
+ try{setCookie('wz',btoa(unescape(encodeURIComponent(JSON.stringify({s:db.stu,p:db.profile||null}))))) }catch(e){}
+}
+function recallMe(){
+ try{const raw=getCookie('wz'); if(!raw)return null; return JSON.parse(decodeURIComponent(escape(atob(raw))))}catch(e){return null}
+}
 function yrLbl(y){if(y===null||y===undefined||y==='')return '';const n=Number(y);if(!isNaN(n)&&n>=1&&n<=YEARS.length)return YEARS[n-1];return String(y)}
 function ar(n){try{return Number(n).toLocaleString('ar-EG')}catch(e){return String(n)}}
 function ava(i,letter,sz){const im=(db.photos||{})[i];
@@ -199,7 +225,9 @@ function addMine(id){db.mineIds=myIds().concat([id]);db.mine=id;try{localStorage
 function clearMine(){db.mineIds=[];db.mine='';try{localStorage.removeItem('wmids');localStorage.removeItem('wme')}catch(e){}}
 function needReturn(){const all=mineAll();if(!all.length)return false;const d=all[0]?trip(all[0].tripId):null;if(!d)return false;const hasOpp=all.some(b=>{const bt=trip(b.tripId);return bt&&(bt.dir||'out')!==(d.dir||'out')});return (db.mineIds||[]).length<2&&!hasOpp}
 function myTotal(){return mineAll().reduce((s,b)=>s+(b.paid||(trip(b.tripId)||{}).price||0),0)}
-function totalCard(b){const n=mineAll().length;return `<div class="card row"><span class="t2">${n>1?'إجمالي الرحلة (رايح جاي)':'سعر الرحلة'}</span><span class="price">${ar(myTotal())}<span style="font-size:12px">ج</span></span></div>`}
+function totalCard(b){const n=mineAll().length;
+ if(ROUND)return `<div class="card row"><span class="t2">إجمالي رايح جاي</span><span class="price">${ar(BOTH)}<span style="font-size:12px">ج</span></span></div>`;
+ return `<div class="card row"><span class="t2">سعر الرحلة</span><span class="price">${ar(myTotal())}<span style="font-size:12px">ج</span></span></div>`}
 function priceFor(t){const hasOpp=mineAll().some(b=>{const bt=trip(b.tripId);return bt&&(bt.dir||'out')!==(t.dir||'out')});return hasOpp?ONE-RT:ONE}
 
 /* ---------- sync over ntfy ---------- */
@@ -364,6 +392,7 @@ function doLogin(){
  if(i<0) return alert('الباسورد غلط. اتأكد من الأرقام أو كلمنا على واتساب نبعتلك واحد.');
  if((db.usedPw||[]).indexOf(i)>=0) return alert('الباسورد ده اتستخدم قبل كده. كلمنا على واتساب نبعتلك باسورد جديد.');
  db.stu=i; try{localStorage.setItem('wstu',String(i));localStorage.setItem('wstuKeep',String(i))}catch(e){}
+ rememberMe();
  db.usedPw=(db.usedPw||[]).concat([i]); save();
  send({k:'p',i:i});
  if(profOk())go('direction'); else {view={name:'profile'};profile()}
@@ -373,7 +402,7 @@ function logout(){
  db.stu=null; try{localStorage.removeItem('wstu')}catch(e){}
  draft={}; go('home');
 }
-function setDir(d){draft.dir=d;view={name:'student'};student()}
+function setDir(d){draft.dir=d;ROUND=(d==='both');view={name:'student'};student()}
 function student(){
  if(!stuOk()){view={name:'login'};return login()}
  if(!profOk()){view={name:'profile'};return profile()}
@@ -386,10 +415,11 @@ function student(){
  const cards=list.map(t=>{const n=bookingsOf(t.id).length;
   return `<button class="card" onclick="seats('${t.id}')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer">
   <div class="row"><div><div class="t1">${esc(t.from)} ← ${esc(t.to)}</div><div class="t2">${esc(t.time)}</div></div>
-  <div class="price">${ar(priceFor(t))}<span style="font-size:12px">ج</span></div></div>
+  ${ROUND?'':`<div class="price">${ar(priceFor(t))}<span style="font-size:12px">ج</span></div>`}</div>
   <div class="divider"></div>
   <div class="row"><span class="chip">${ar(14-n)} كراسي فاضية</span><span class="chip grey">${dirlbl(t.dir)}</span></div></button>`}).join('');
- $(brand('طالب')+`<h1>أهلاً بيك</h1><div class="sub">اختار رحلتك</div>${cards||'<div class="card t2">مفيش رحلات في الاتجاه ده</div>'}
+ const rtCard=ROUND?`<div class="card row" style="margin-bottom:12px"><span class="t1">رايح جاي</span><span class="price">${ar(BOTH)}<span style="font-size:12px">ج</span></span></div>`:'';
+ $(brand('طالب')+`<h1>أهلاً بيك</h1><div class="sub">اختار رحلتك</div>${rtCard}${cards||'<div class="card t2">مفيش رحلات في الاتجاه ده</div>'}
  <div class="small">${SYNC?'الحجوزات متزامنة بين كل الموبايلات':'بيتم الاتصال…'}</div>
  <button class="btn ghost" onclick="go('direction')">رجوع</button>`);
 }
@@ -422,7 +452,7 @@ function render(){
  <label style="display:block;margin-top:12px">هتركب من فين؟</label>
  <select id="st" onchange="draft.stop=this.value"><option value="">اختار المحطة</option>
  ${t.stops.map(s=>`<option ${draft.stop===s?'selected':''}>${esc(s)}</option>`).join('')}</select></div>
- <div class="card row"><span class="t2">سعر الكرسي</span><span class="price">${ar(priceFor(t))}<span style="font-size:12px">ج</span></span></div>
+ <div class="card row"><span class="t2">${ROUND?(mineAll().length?'الرحلة التانية':'سعر رايح جاي'):'سعر الكرسي'}</span><span class="price">${ROUND?(mineAll().length?'ضمن الـ'+ar(BOTH):ar(BOTH)):ar(priceFor(t))}<span style="font-size:12px">ج</span></span></div>
  <button class="btn" onclick="confirmBook()">${draft.seat?('أكّد كرسي '+ar(draft.seat)):'اختار كرسي الأول'}</button>
  <button class="btn ghost" onclick="go('student')">رجوع</button>
  <div class="small">${SYNC?'متزامن • بيتحدث لوحده':'بيتم الاتصال…'}</div>`);
@@ -469,7 +499,7 @@ function myTrip(b){
   ${t.phone?`<a class="chip" href="tel:${esc(t.phone)}" style="text-decoration:none">اتصال</a>`:''}</div></div>
  <h2>هتركب مع مين؟</h2><div class="card">${lis}</div>
  ${totalCard(b)}
- ${needReturn()?`<button class="btn" onclick="go('student')">احجز رحلة الرجوع بـ ${ar(ONE-RT)} ج</button>`:''}
+ ${needReturn()?`<button class="btn" onclick="go('student')">${ROUND?'احجز رحلة الرجوع':'احجز رحلة الرجوع بـ '+ar(ONE-RT)+' ج'}</button>`:''}
  ${pending()?'<div class="small">النت مش واصل — حجزك محفوظ على تليفونك وهيتزامن لوحده أول ما النت يرجع</div>':''}
  <button class="btn ghost" onclick="cancelMine()">إلغاء الحجز</button>
  <button class="btn ghost" onclick="go('home')">الرئيسية</button>
