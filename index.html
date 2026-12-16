@@ -252,7 +252,7 @@ async function sync(force){
   const evs=txt.split('\n').filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(x=>x&&x.event==='message');
   const map=new Map(), cancel=new Set(), used=new Set(), remote=new Set(), regs=new Map(), freed=new Set(), del=new Set();
   let drvList=null, tripList=null;
-  const votes=new Map(), attMap=new Map(), vdSet=new Set();
+  const votes=new Map(), attMap=new Map(), vdSet=new Map(); let vdClr=false;
   for(const e of evs){
     let d;try{d=JSON.parse(e.message)}catch(_){continue}
     if(!d||!d.k)continue;
@@ -266,7 +266,8 @@ async function sync(force){
     else if(d.k==='v'&&d.i!=null)votes.set(+d.i,{d:d.d,t:d.t||0,n:d.n||'',ph:d.ph||'',st:d.st||'',c:d.c});
     else if(d.k==='a'&&d.i!=null&&d.c!=null){attMap.set(d.c+':'+d.i, d.on?{t:d.t||Date.now()}:null)}
     else if(d.k==='ph'&&d.i!=null&&d.img){db.photos=Object.assign({},db.photos||{});db.photos[+d.i]=d.img;try{localStorage.setItem('wph',JSON.stringify(db.photos))}catch(e){}}
-    else if(d.k==='vd'&&d.i!=null){vdSet.add(+d.i)}
+    else if(d.k==='vd'&&d.i!=null){const k=+d.i, tt=d.t||0; if(!vdSet.has(k)||vdSet.get(k)<tt)vdSet.set(k,tt)}
+    else if(d.k==='vclr'){vdClr=true}
     else if(d.k==='dr'&&Array.isArray(d.list))drvList=d.list;
     else if(d.k==='tr'&&Array.isArray(d.list))tripList=d.list;
     else if(d.k==='s'){
@@ -295,8 +296,16 @@ async function sync(force){
   db.regs=regsAll;
   if(attMap.size){const aa=Object.assign({},db.att||{});for(const [k,x] of attMap){if(x)aa[k]=x;else delete aa[k]}db.att=aa}
   if(votes.size){const vv=Object.assign({},db.votes||{});for(const [k,x] of votes){if(!vv[k]||(x.t||0)>=(vv[k].t||0))vv[k]=x}db.votes=vv}
-  if(vdSet.size){db.vdel=Object.assign({},db.vdel||{});[...vdSet].forEach(i=>{db.vdel[i]=1})}
-  if(db.vdel&&Object.keys(db.vdel).length){const vv=Object.assign({},db.votes||{});for(const k in db.vdel){delete vv[k]}db.votes=vv}
+  if(vdClr){db.vdel={}}
+  if(vdSet.size){db.vdel=Object.assign({},db.vdel||{});for(const [k,tt] of vdSet){const cur=db.vdel[k];const curt=(cur&&cur.t)||0;if(tt>=curt)db.vdel[k]={t:tt}}}
+  if(db.vdel&&Object.keys(db.vdel).length){
+    const vv=Object.assign({},db.votes||{});
+    for(const k in db.vdel){
+      const tomb=(db.vdel[k]&&db.vdel[k].t)||0, vt=(vv[k]&&vv[k].t)||0;
+      if(vt>tomb){delete db.vdel[k]} else {delete vv[k]}
+    }
+    db.votes=vv;
+  }
   if(drvList)db.drivers=drvList.map(x=>({id:x.id,name:x.name||'',phone:x.phone||'',plate:x.plate||''}));
   if(tripList&&tripList.length)db.trips=tripList.map(t=>Object.assign({},t,{stops:(t.stops&&t.stops.length)?t.stops:STOPS.slice()}));
   SYNC=true; LASTSYNC=Date.now(); save();
@@ -826,12 +835,12 @@ function delVote(code){
  const v=(db.votes||{})[code]||{};
  if(!confirm('تحذف '+(v.n||'الشخص ده')+' من التسجيل؟'))return;
  db.votes=Object.assign({},db.votes); delete db.votes[code];
- db.vdel=Object.assign({},db.vdel||{}); db.vdel[code]=1;
+ db.vdel=Object.assign({},db.vdel||{}); db.vdel[code]={t:Date.now()};
  db.photos=Object.assign({},db.photos||{}); delete db.photos[code];
  try{localStorage.setItem('wph',JSON.stringify(db.photos))}catch(e){}
  save();
  send({k:'ph',i:code,img:''});
- send({k:'vd',i:code,c:cycleNow()}); sync(true);
+ send({k:'vd',i:code,t:Date.now()}); sync(true);
  if(view.name==='adminperson')adminVotes(); else adminVotes();
 }
 function saveVoteInfo(){
@@ -845,7 +854,9 @@ function saveVoteInfo(){
  try{localStorage.setItem('wprof',JSON.stringify(db.profile))}catch(e){}
  const cy=cycleNow(), mv=(db.votes||{})[db.stu]||{};
  const rec={d:mv.d||'both',t:Date.now(),n:nm,ph:ph,st:st,c:cy};
- db.votes=Object.assign({},db.votes); db.votes[db.stu]=rec; save();
+ db.votes=Object.assign({},db.votes); db.votes[db.stu]=rec;
+ if(db.vdel){delete db.vdel[db.stu]}
+ save();
  send({k:'v',i:db.stu,d:rec.d,t:rec.t,n:nm,ph:ph,st:st,c:cy}); sync(true); doneScreen();
 }
 function doneScreen(){
@@ -869,6 +880,7 @@ function setVote(d){
  const nm=(db.profile||{}).name||'', p=db.profile||{};
  const now=Date.now(),cy=cycleNow();
  db.votes=Object.assign({},db.votes); db.votes[db.stu]={d:d,t:now,n:nm,ph:p.phone||'',st:p.stop||'',c:cy};
+ if(db.vdel){delete db.vdel[db.stu]}
  save(); send({k:'v',i:db.stu,d:d,t:now,n:nm,ph:p.phone||'',st:p.stop||'',c:cy}); sync(true);
  if(!p.phone||!p.stop){vform();return}
  vote();
@@ -951,7 +963,13 @@ function adminVotes(){
  $(brand('الأدمن')+`<h1 style="font-size:22px">التصويت</h1>
  <div class="sub">دورة ${ar(cy+1)} — ${ar(c.both+c.out+c.back)} صوت، وبتتغير كل ٢٠ ساعة</div>
  ${sec('both','رايح و جاي')}${sec('out','رايح فقط')}${sec('back','جاي فقط')}
+ <button class="btn ghost" onclick="restoreAll()" style="color:#FFC24B">رجّع كل المحذوفين</button>
  <button class="btn ghost" onclick="go('admin')">رجوع</button>`);
+}
+function restoreAll(){
+ if(db.auth!=='admin')return;
+ if(!confirm('ترجّع كل الناس اللي اتحذفت؟'))return;
+ db.vdel={}; save(); send({k:'vclr'}); sync(true); adminVotes();
 }
 
 function stuKey(b){return (b.ri!=null&&b.ri!=='')?('i'+b.ri):('n'+(b.name||'?'))}
@@ -1105,7 +1123,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.setVote=setVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=49;
+const VER=50;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1121,7 +1139,14 @@ function checkVer(){
  try{const last=+(sessionStorage.getItem('wzReload')||0);if(Date.now()-last<20000)return}catch(e){}
  fetch('./sw.js',{cache:'no-store'}).then(r=>r.text()).then(t=>{
   const m=t.match(/wasalni-v(\d+)/); if(!m)return;
-  if(+m[1]>VER){const ae=document.activeElement;if(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))return;ping('فيه تحديث جديد — التطبيق هيتحدّث دلوقتي');try{sessionStorage.setItem('wzReload',String(Date.now()))}catch(e){}location.reload()}
+  if(+m[1]>VER){
+   const ae=document.activeElement;
+   if(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))return;
+   let last=0;try{last=+(sessionStorage.getItem('wzReload')||0)}catch(e){}
+   if(Date.now()-last<120000)return;
+   if(view.name==='vform'||view.name==='login')return;
+   try{sessionStorage.setItem('wzReload',String(Date.now()))}catch(e){}
+   location.reload()}
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
