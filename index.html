@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="93">
-<!-- ver 93 -->
+<meta name="app-ver" content="94">
+<!-- ver 94 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -809,8 +809,7 @@ function isDel(i){return !!(db.vdel&&db.vdel[i])}
 function voteCounts(){const c={both:0,out:0,back:0},cy=cycleNow();for(const k in (db.votes||{})){const v=db.votes[k]||{};if(v.c!==cy)continue;if(isDel(+k))continue;if(c[v.d]!=null)c[v.d]++}return c}
 function regState(){try{const r=db&&db.regOpen;return {on:!!(r&&r.on),t:(r&&r.t)||0}}catch(e){return {on:false,t:0}}}
 function isRegOpen(){return regState().on}
-function regClosedMsg(){return isRegOpen()?'التسجيل مفتوح':'التسجيل مقفول'}
-function regClosedAlert(){return 'التسجيل مقفول. استنى الأدمن يفتحه.'}
+function regClosedAlert(){return 'التسجيل قافل دلوقتي. استنى الأدمن يفتحه.'}
 function toggleReg(){
  if(db.auth!=='admin')return;
  const on=!isRegOpen(), t=Date.now();
@@ -835,7 +834,6 @@ function vote(){
   <span class="t1" style="font-size:18px">${lbl}</span>
   <span style="display:flex;align-items:center;gap:8px"><span class="price">${ar(d==='both'?BOTH:ONE)}<span style="font-size:12px">ج</span></span><span class="chip">${ar(c[d])} صوت</span></span></button>`).join('');
  $(brand('طالب')+`<h1 style="font-size:26px">رايح ولا جاي؟</h1>
- <div class="small" style="margin-top:6px;color:#FFC24B">${regClosedMsg()}</div>
  <div style="margin-top:16px;display:flex;flex-direction:column;gap:12px">${btns}</div>
  <div class="card" style="margin-top:14px;display:flex;flex-direction:column;gap:10px">
   ${prof.name?`<div class="row"><span class="t2">الاسم</span><span class="t1">${esc(prof.name)}</span></div>`:`<div class="row"><span class="t2">الاسم</span><input id="vf_name" placeholder="اكتب اسمك"></div>`}
@@ -1195,10 +1193,7 @@ function adminVotes(){
    <span class="chip" onclick="event.stopPropagation();delVote(${v.i})" style="cursor:pointer;border-color:rgba(255,120,120,.5);color:#ff9d9d">حذف</span></div>`}).join('')+`</div>`:'<div class="card"><div class="t2">مفيش أصوات</div></div>');
  $(brand('الأدمن')+`<h1 style="font-size:22px">التصويت</h1>
  <div class="sub">دورة ${ar(cy+1)} — ${ar(c.both+c.out+c.back)} صوت، وبتتصفّر لما تبدأ دورة جديدة</div>
- ${(function(){const o=isRegOpen();return `<div class="card" style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-color:${o?'rgba(53,211,143,.45)':'rgba(255,194,75,.3)'}">
-   <div><div class="t1" style="font-size:15px">التسجيل ${o?'مفتوح':'مقفول'}</div><div class="t2">${o?'الطلبة بيسجلوا دلوقتي':'الطلبة مش بيسجلوا'}</div></div>
-   <span class="chip" style="border-color:${o?'rgba(53,211,143,.5)':'rgba(255,120,120,.5)'};color:${o?'#7be8b4':'#ff9d9d'}">${o?'شغال':'واقف'}</span></div>
-   <button class="btn${o?' ghost':''}" onclick="toggleReg()" style="margin-top:10px${o?';color:#ff9d9d':''}">${o?'اقفل التسجيل':'افتح التسجيل'}</button>`})()}
+ ${(function(){const o=isRegOpen();return `<button class="btn${o?' ghost':''}" onclick="toggleReg()" style="margin-top:12px${o?';color:#ff9d9d':''}">${o?'اقفل التسجيل':'افتح التسجيل'}</button>`})()}
  ${sec('both','رايح و جاي')}${sec('out','رايح فقط')}${sec('back','جاي فقط')}
  ${(function(){
    const dels=Object.keys(db.votes||{}).map(k=>Object.assign({i:+k},db.votes[k])).filter(v=>isDel(v.i)).sort((a,b)=>(b.t||0)-(a.t||0));
@@ -1410,7 +1405,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=93;
+const VER=94;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
