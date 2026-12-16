@@ -738,7 +738,23 @@ function saveVoteInfo(){
  const cy=cycleNow(), mv=(db.votes||{})[db.stu]||{};
  const rec={d:mv.d||'both',t:Date.now(),n:nm,ph:ph,st:st,c:cy};
  db.votes=Object.assign({},db.votes); db.votes[db.stu]=rec; save();
- send({k:'v',i:db.stu,d:rec.d,t:rec.t,n:nm,ph:ph,st:st,c:cy}); sync(true); vote();
+ send({k:'v',i:db.stu,d:rec.d,t:rec.t,n:nm,ph:ph,st:st,c:cy}); sync(true); doneScreen();
+}
+function doneScreen(){
+ if(!stuOk()){view={name:'login'};return login()}
+ view={name:'done'};
+ const mv=(db.votes||{})[db.stu]||{};
+ $(brand('طالب')+`<div style="text-align:center;margin-top:18px">
+ <div style="width:88px;height:88px;border-radius:50%;background:rgba(53,211,143,.14);border:2px solid #35D38F;display:flex;align-items:center;justify-content:center;font-size:46px;margin:0 auto;color:#35D38F">✓</div>
+ <h1 style="margin-top:16px;font-size:26px">تم الحجز بنجاح</h1>
+ <div class="sub">${vlabel(mv.d||'both')}</div></div>
+ <div class="card" style="margin-top:18px">
+  <div class="row"><span class="t2">الاسم</span><span class="t1">${esc(mv.n||'')}</span></div>
+  <div class="row" style="margin-top:10px"><span class="t2">التليفون</span><span class="t1">${esc(mv.ph||'')}</span></div>
+  <div class="row" style="margin-top:10px"><span class="t2">المحطة</span><span class="t1">${esc(mv.st||'')}</span></div>
+ </div>
+ <button class="btn" onclick="go('home')">الرئيسية</button>
+ <button class="btn ghost" onclick="vote()">تعديل</button>`);
 }
 function setVote(d){
  if(!stuOk()){view={name:'login'};return login()}
@@ -913,7 +929,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.setVote=setVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=36;
+const VER=37;
 function checkVer(){
  try{const last=+(sessionStorage.getItem('wzReload')||0);if(Date.now()-last<20000)return}catch(e){}
  fetch('./sw.js',{cache:'no-store'}).then(r=>r.text()).then(t=>{
