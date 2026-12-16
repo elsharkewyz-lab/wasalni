@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="128">
-<!-- ver 128 -->
+<meta name="app-ver" content="129">
+<!-- ver 129 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -591,6 +591,8 @@ function doLogin(){
  if(i<0) return alert('الباسورد غلط. اتأكد من الأرقام أو كلمنا على واتساب نبعتلك واحد.');
  if((db.usedPw||[]).indexOf(i)>=0) return alert('الباسورد ده اتستخدم قبل كده. كلمنا على واتساب نبعتلك باسورد جديد.');
  db.stu=i; try{localStorage.setItem('wstu',String(i));localStorage.setItem('wstuKeep',String(i))}catch(e){}
+ const own=(db.bookings||[]).filter(b=>+b.ri===i).map(b=>b.id);
+ if(own.length){db.mineIds=[...new Set([...(db.mineIds||[]),...own])];db.mine=db.mineIds[db.mineIds.length-1];}
  rememberMe();
  db.usedPw=(db.usedPw||[]).concat([i]); save();
  send({k:'p',i:i});
@@ -1301,8 +1303,38 @@ function adminPerson(code,from){
  <button class="btn" onclick="setAtt(${code},${a==='yes'?"''":'true'});adminPerson(${code},${from?`'${from}'`:'null'})">${a==='yes'?'إلغاء الحضور':'علّمه حضر'}</button>
  <button class="btn ghost" onclick="setAtt(${code},'no');adminPerson(${code},${from?`'${from}'`:'null'})" style="color:#e79b97">علّمه لم يحضر</button>
  <button class="btn ghost" onclick="delPhoto(${code})" style="color:#ff9d9d">احذف الصورة</button>
+ ${v?`<button class="btn ghost" onclick="newCodeFor(${code})">كود جديد للطالب</button>`:''}
  ${v?`<button class="btn ghost" onclick="delVote(${code})" style="color:#ff9d9d">احذف الشخص من التسجيل</button>`:''}
  <button class="btn ghost" onclick="${back}">رجوع</button>`);
+}
+function newCodeFor(code){
+ if(db.auth!=='admin')return;
+ const v=(db.votes||{})[code]; if(!v)return alert('الشخص ده مش مسجل، مفيش كود أغيّره.');
+ let free=-1;
+ for(let i=0;i<PASSH.length;i++){
+  if(i===code)continue;
+  if((db.votes||{})[i])continue;
+  if((db.usedPw||[]).indexOf(i)>=0)continue;
+  if((db.regDel||[]).indexOf(i)>=0)continue;
+  free=i; break;
+ }
+ if(free<0)return alert('مفيش كود فاضي. لازم تفضي كود الأول من صفحة المسجلين.');
+ if(!confirm('أديه كود جديد ('+ar(free+1)+') وأحرر القديم ('+ar(code+1)+')؟'))return;
+ const now=Date.now();
+ db.votes=Object.assign({},db.votes||{}); delete db.votes[code];
+ db.votes[free]=Object.assign({},v,{t:now,e:now});
+ db.usedPw=(db.usedPw||[]).filter(x=>x!==code).concat([free]);
+ db.freed=(db.freed||[]).filter(x=>x!==free).concat([code]);
+ db.bookings=(db.bookings||[]).map(b=>+b.ri===code?Object.assign({},b,{ri:free}):b);
+ if(db.photos&&db.photos[code]!=null){db.photos=Object.assign({},db.photos);db.photos[free]=db.photos[code];delete db.photos[code];try{localStorage.setItem('wph',JSON.stringify(db.photos))}catch(e){}}
+ save();
+ publish({k:'vd',i:code,t:now});
+ publish({k:'f',i:code});
+ publish({k:'p',i:free});
+ publish({k:'v',i:free,d:v.d,t:now,n:v.n||'',ph:v.ph||'',st:v.st||'',c:v.c||0,e:now,img:(db.photos||{})[free]||''});
+ (db.bookings||[]).filter(b=>+b.ri===free).forEach(b=>publish({k:'b',id:b.id,tripId:b.tripId,bus:b.bus||'',seat:b.seat,seats:b.seats||1,name:b.name,stop:b.stop,paid:b.paid,yr:b.yr,col:b.col,ri:free}));
+ alert('تمام. الكود الجديد بتاع '+((v.n||'').trim()||'الطالب')+' هو: '+(free+1)+'\nالكود القديم ('+(code+1)+') اتحرر ومبقاش شغال.');
+ sync(true); adminPerson(free);
 }
 function delPhoto(code){
  if(db.auth!=='admin')return;
@@ -1624,7 +1656,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=128;
+const VER=129;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1651,7 +1683,7 @@ function checkVer(){
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
- const SWV='128';
+ const SWV='129';
  try{
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     const ping=()=>{try{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({ver:SWV})}catch(e){}};
