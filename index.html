@@ -827,10 +827,6 @@ function vform(){
   <label style="display:block;margin-top:10px">المحطة</label>
   <select id="vf_st"><option value="" disabled${cur?'':' selected'}>اختار محطتك</option>${STOPS.map(x=>`<option${cur===x?' selected':''}>${esc(x)}</option>`).join('')}</select>
  </div>
- <div class="card" style="margin-top:12px"><div class="row"><div style="display:flex;align-items:center;gap:10px">${ava(db.stu,((db.votes||{})[db.stu]||{}).n||'•',40)}
-  <div><div class="t1" style="font-size:15px">صورتك</div><div class="t2">هي اللي هتظهر للأدمن</div></div></div>
-  <label class="chip" style="cursor:pointer;text-decoration:none">${((db.photos||{})[db.stu])?'غيّر الصورة':'ضيف صورة'}<input id="vf_img" type="file" accept="image/*" onchange="pickPhoto(this)" style="display:none"></label>
- </div>
  <button class="btn" onclick="saveVoteInfo()">تم</button>
  <button class="btn ghost" onclick="vote()">رجوع</button>`);
 }
@@ -1200,7 +1196,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.setVote=setVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=66;
+const VER=67;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
