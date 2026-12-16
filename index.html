@@ -353,16 +353,19 @@ function home(){
  <div style="font-size:40px;font-weight:900;margin-top:16px">وصلني</div>
  <div class="bsub" style="font-size:15px;margin-top:6px">WASALNI TRAVEL</div>
  <div class="sub" style="margin-top:10px">رحلات جامعة الزقازيق الأهلية</div>
- <div class="small" style="opacity:.45;margin-top:6px">نسخة ٢٩</div>
+ <div class="small" style="opacity:.45;margin-top:6px">نسخة ٣٠</div>
  <div style="margin-top:34px;display:flex;flex-direction:column;gap:12px">
- <button class="card row" onclick="go('direction')" style="cursor:pointer;text-align:right;width:100%;font-family:inherit;color:#fff">
- <span style="font-size:18px;font-weight:900">طالب</span><span class="chip">احجز كرسيك</span></button>
+ <div class="card row" style="text-align:right;width:100%">
+ <span style="font-size:18px;font-weight:900">طالب</span>
+ <span style="display:flex;gap:8px">
+  <span class="chip" onclick="go('direction')" style="cursor:pointer">احجز كرسيك</span>
+  <span class="chip" onclick="vote()" style="cursor:pointer">صوّت</span>
+ </span></div>
  <button class="card row" onclick="go('driver')" style="cursor:pointer;text-align:right;width:100%;font-family:inherit;color:#fff">
  <span style="font-size:18px;font-weight:900">سواق</span><span class="chip">رحلتك</span></button>
  <button class="card row" onclick="go('admin')" style="cursor:pointer;text-align:right;width:100%;font-family:inherit;color:#fff">
  <span style="font-size:18px;font-weight:900;color:#FFC24B">الأدمن</span><span class="chip">إدارة</span></button>
  </div>
- <button class="btn ghost" onclick="vote()" style="margin-top:18px">صوّت: رايح ولا جاي؟</button>
  </div>`);
 }
 function direction(){
@@ -835,15 +838,12 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.setVote=setVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=29;
+const VER=30;
 function checkVer(){
+ try{const last=+(sessionStorage.getItem('wzReload')||0);if(Date.now()-last<20000)return}catch(e){}
  fetch('./sw.js',{cache:'no-store'}).then(r=>r.text()).then(t=>{
   const m=t.match(/wasalni-v(\d+)/); if(!m)return;
-  if(+m[1]>VER){const ae=document.activeElement;if(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))return;
-  let last=0;try{last=+(sessionStorage.getItem('wzVerR')||0)}catch(e){}
-  if(Date.now()-last<20000)return;
-  try{sessionStorage.setItem('wzVerR',String(Date.now()))}catch(e){}
-  location.reload()}
+  if(+m[1]>VER){const ae=document.activeElement;if(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))return;try{sessionStorage.setItem('wzReload',String(Date.now()))}catch(e){}location.reload()}
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
