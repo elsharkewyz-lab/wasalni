@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="85">
-<!-- ver 85 -->
+<meta name="app-ver" content="86">
+<!-- ver 86 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -263,7 +263,7 @@ async function sync(force){
   const evs=txt.split('\n').filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(x=>x&&x.event==='message');
   const map=new Map(), cancel=new Set(), used=new Set(), remote=new Set(), regs=new Map(), freed=new Set(), del=new Set();
   let drvList=null, tripList=null;
-  const votes=new Map(), attMap=new Map(), vdSet=new Map(), vdUnSet=new Set(), vdPurge=new Set(); let vdClr=false;
+  const votes=new Map(), attMap=new Map(), attNew=new Map(), vdSet=new Map(), vdUnSet=new Set(), vdPurge=new Set(); let vdClr=false;
   for(const e of evs){
     let d;try{d=JSON.parse(e.message)}catch(_){continue}
     if(!d||!d.k)continue;
@@ -276,6 +276,7 @@ async function sync(force){
     else if(d.k==='x'&&d.i!=null){del.add(+d.i);freed.add(+d.i);}
     else if(d.k==='v'&&d.i!=null){votes.set(+d.i,{d:d.d,t:d.t||0,n:d.n||'',ph:d.ph||'',st:d.st||'',c:d.c,e:d.e||0});if(d.img){db.photos=Object.assign({},db.photos||{});db.photos[+d.i]=d.img;try{localStorage.setItem('wph',JSON.stringify(db.photos))}catch(e){}}}
     else if(d.k==='a'&&d.i!=null&&d.c!=null){attMap.set(d.c+':'+d.i, d.on?{t:d.t||Date.now()}:null)}
+    else if(d.k==='att'&&d.i!=null){const k=+d.i, tt=d.t||0; const prev=attNew.get(k); if(!prev||tt>=(prev.t||0)) attNew.set(k, d.v?{v:d.v,c:d.c||0,t:tt}:{del:true,t:tt})}
     else if(d.k==='ph'&&d.i!=null&&d.img){db.photos=Object.assign({},db.photos||{});db.photos[+d.i]=d.img;try{localStorage.setItem('wph',JSON.stringify(db.photos))}catch(e){}}
     else if(d.k==='vd'&&d.i!=null){const k=+d.i, tt=d.t||0; if(!vdSet.has(k)||vdSet.get(k)<tt)vdSet.set(k,tt)}
     else if(d.k==='vun'&&d.i!=null){const k=+d.i, tt=d.t||0; if(!vdUnSet.has(k)||vdUnSet.get(k)<tt)vdUnSet.set(k,tt)}
@@ -308,6 +309,7 @@ async function sync(force){
   db.regDel=[...delAll];
   db.regs=regsAll;
   if(attMap.size){const aa=Object.assign({},db.att||{});for(const [k,x] of attMap){if(x)aa[k]=x;else delete aa[k]}db.att=aa}
+  if(attNew.size){const aa=Object.assign({},db.att||{});for(const [k,x] of attNew){const cur=aa[k];if(x.del){if(!cur||(cur.t||0)<=(x.t||0))delete aa[k]}else if(!cur||(x.t||0)>=(cur.t||0))aa[k]=x}db.att=aa}
   if(votes.size){const vv=Object.assign({},db.votes||{});for(const [k,x] of votes){if(!vv[k]||(x.t||0)>=(vv[k].t||0))vv[k]=x}db.votes=vv}
   {
     const ops=[];
@@ -1071,6 +1073,22 @@ function delPhoto(code){
  try{localStorage.setItem('wph',JSON.stringify(db.photos))}catch(e){}
  save(); send({k:'ph',i:code,img:''}); sync(true); adminPerson(code);
 }
+function attBtn(i,av){
+ const on=av==='yes', off=av==='no';
+ return `<span onclick="event.stopPropagation();setAtt(${i},'yes')" style="cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-width:42px;padding:5px 7px;border-radius:999px;font-size:11px;font-weight:900;border:1px solid ${on?'#35D38F':'rgba(53,211,143,.45)'};background:${on?'#35D38F':'transparent'};color:${on?'#06251a':'#7be8b4'}">حضر</span><span onclick="event.stopPropagation();setAtt(${i},'no')" style="cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-width:52px;padding:5px 7px;border-radius:999px;font-size:11px;font-weight:900;border:1px solid ${off?'#B4544F':'rgba(180,84,79,.5)'};background:${off?'#B4544F':'transparent'};color:${off?'#fff':'#e79b97'}">لم يحضر</span>`;
+}
+function setAtt(i,v){
+ if(db.auth!=='admin')return;
+ const cy=cycleNow(), cur=(db.att||{})[i];
+ const same=!!(cur&&cur.c===cy&&cur.v===v);
+ db.att=Object.assign({},db.att||{});
+ if(same) delete db.att[i];
+ else db.att[i]={v:v,c:cy,t:Date.now()};
+ save();
+ const rec=db.att[i];
+ send({k:'att',i:+i,v:rec?rec.v:'',c:cy,t:rec?rec.t:Date.now()});
+ sync(true); adminVotes();
+}
 function adminVotes(){
  if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
  view={name:'adminvotes'};
@@ -1083,7 +1101,7 @@ function adminVotes(){
    return `<div class="li" onclick="adminPerson(${v.i})" style="cursor:pointer">${ava(v.i,(nm||'•').trim()[0],40)}<div style="flex:1"><div class="t1" style="font-size:14px">${esc(nm)}</div>
    <div class="t2">${st?esc(st):'مفيش محطة'}</div>
    ${ph?`<div class="t2"><a href="tel:${esc(ph)}" style="color:#FFC24B;text-decoration:none">${esc(ph)}</a></div>`:'<div class="t2">مفيش رقم</div>'}</div>
-   <span class="chip" onclick="event.stopPropagation();delVote(${v.i})" style="cursor:pointer;border-color:rgba(255,120,120,.5);color:#ff9d9d">حذف</span></div>`}).join('')+`</div>`:'<div class="card"><div class="t2">مفيش أصوات</div></div>');
+   <span style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap">${attBtn(v.i,((db.att||{})[v.i]&&(db.att||{})[v.i].c===cy)?(db.att||{})[v.i].v:'')}<span class="chip" onclick="event.stopPropagation();delVote(${v.i})" style="cursor:pointer;border-color:rgba(255,120,120,.5);color:#ff9d9d">حذف</span></span></div>`}).join('')+`</div>`:'<div class="card"><div class="t2">مفيش أصوات</div></div>');
  $(brand('الأدمن')+`<h1 style="font-size:22px">التصويت</h1>
  <div class="sub">دورة ${ar(cy+1)} — ${ar(c.both+c.out+c.back)} صوت، وبتتغير كل ٢٠ ساعة</div>
  ${sec('both','رايح و جاي')}${sec('out','رايح فقط')}${sec('back','جاي فقط')}
@@ -1268,9 +1286,9 @@ function go(v){
 window.go=go;window.pick=pick;window.confirmBook=confirmBook;window.seats=seats;
 window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
-window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
+window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=85;
+const VER=86;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
