@@ -899,8 +899,7 @@ function doneScreen(){
   <div class="row" style="margin-top:10px"><span class="t2">التليفون</span><span class="t1">${esc(mv.ph||'')}</span></div>
   <div class="row" style="margin-top:10px"><span class="t2">المحطة</span><span class="t1">${esc(mv.st||'')}</span></div>
  </div>
- <button class="btn" onclick="go('home')">الرئيسية</button>
- <button class="btn ghost" onclick="vote()">تعديل</button>`);
+ <button class="btn" onclick="go('home')">الرئيسية</button>`);
 }
 function myInfo(){
  if(!stuOk()){view={name:'login'};return login()}
@@ -1196,7 +1195,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.setVote=setVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=67;
+const VER=68;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
