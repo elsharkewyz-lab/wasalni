@@ -1033,7 +1033,7 @@ function adminStats(){
  if(db.auth!=='admin'){db.auth='admin';try{localStorage.setItem('wauth','admin')}catch(e){}}
  const all=statsData();
  const rt=all.filter(o=>o.out&&o.back), on=all.filter(o=>o.out&&!o.back), bk=all.filter(o=>o.back&&!o.out);
- const nreg=Object.keys(db.regs||{}).length;
+ const nreg=Object.keys(db.votes||{}).filter(k=>{const v=db.votes[k]||{};return v.n&&v.ph&&v.st&&!isDel(+k)}).length;
  const sec=(title,arr,empty)=>`<h2>${title} (${ar(arr.length)})</h2>`+(arr.length?arr.map(statRow).join(''):`<div class="card"><div class="t2">${empty}</div></div>`);
  $(brand('الأدمن')+`<h1>الإحصائيات</h1>
  <div class="row" style="gap:10px">
@@ -1171,7 +1171,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.setVote=setVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=60;
+const VER=61;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
