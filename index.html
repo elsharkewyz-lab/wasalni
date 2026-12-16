@@ -353,7 +353,7 @@ function home(){
  <div style="font-size:40px;font-weight:900;margin-top:16px">وصلني</div>
  <div class="bsub" style="font-size:15px;margin-top:6px">WASALNI TRAVEL</div>
  <div class="sub" style="margin-top:10px">رحلات جامعة الزقازيق الأهلية</div>
- <div class="small" style="opacity:.45;margin-top:6px">نسخة ٢٧</div>
+ <div class="small" style="opacity:.45;margin-top:6px">نسخة ٢٨</div>
  <div style="margin-top:34px;display:flex;flex-direction:column;gap:12px">
  <button class="card row" onclick="go('direction')" style="cursor:pointer;text-align:right;width:100%;font-family:inherit;color:#fff">
  <span style="font-size:18px;font-weight:900">طالب</span><span class="chip">احجز كرسيك</span></button>
@@ -835,6 +835,19 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.setVote=setVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
+const VER=28;
+function checkVer(){
+ fetch('./sw.js',{cache:'no-store'}).then(r=>r.text()).then(t=>{
+  const m=t.match(/wasalni-v(\d+)/); if(!m)return;
+  if(+m[1]>VER){const ae=document.activeElement;if(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))return;location.reload()}
+ }).catch(()=>{});
+}
+if('serviceWorker' in navigator){
+ navigator.serviceWorker.register('./sw.js').catch(()=>{});
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!window.__swR){window.__swR=1;location.reload()}});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
+ setTimeout(checkVer,3000);
+}
 sync(true);
 setInterval(()=>{sync(false)},5000);
 window.addEventListener('online',()=>sync(true));
@@ -849,9 +862,6 @@ else if(_q.get('v')==='admin'){view={name:'admin'};admin();}
 else if(_q.get('v')==='pass'){askPass('admin');}
 else {view={name:'home'};home();}
 
-</script>
-<script>
-if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
 </script>
 </body>
 </html>
