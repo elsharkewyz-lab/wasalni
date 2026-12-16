@@ -1152,7 +1152,8 @@ function attDay(dk){
  const arr=Object.keys(db.att||{}).map(k=>({k:k,a:db.att[k]||{}})).filter(o=>o.a.v&&(o.a.d||String(o.k).split('|')[1])===dk).map(o=>o.a);
  const yes=arr.filter(a=>a.v==='yes').sort((x,y)=>(y.t||0)-(x.t||0));
  const no=arr.filter(a=>a.v==='no').sort((x,y)=>(y.t||0)-(x.t||0));
- const row=(a,color)=>`<div class="li">${ava(a.i,((a.n||'•').trim()[0]),40)}<div style="flex:1"><div class="t1" style="font-size:14px">${esc(a.n||'بدون اسم')}</div>
+ const nmOf=a=>a.n||((db.votes||{})[a.i]||{}).n||((db.regs||{})[a.i]||{}).name||'';
+ const row=(a,color)=>`<div class="li">${ava(a.i,((nmOf(a)||'•').trim()[0]),40)}<div style="flex:1"><div class="t1" style="font-size:14px">${esc(nmOf(a)||'بدون اسم')}</div>
   <div class="t2">${a.st?esc(a.st):'مفيش محطة'}</div></div><span class="chip" style="border-color:${color};color:${color}">${a.v==='yes'?'حضر':'لم يحضر'}</span></div>`;
  $(brand('الأدمن')+`<h1 style="font-size:22px">حضور ${dayLabel(dk)}</h1>
  <div class="sub">${ar(yes.length)} حضر • ${ar(no.length)} لم يحضر</div>
