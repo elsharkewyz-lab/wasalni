@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="119">
-<!-- ver 119 -->
+<meta name="app-ver" content="120">
+<!-- ver 120 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -149,7 +149,7 @@ function profile(){
  <div class="card"><label style="display:block;text-align:right;margin-bottom:10px">الكلية</label>
   <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">${cb}</div></div>
  <button class="btn" onclick="saveProfile()">يلا بينا</button>
- <div class="small">${SYNC?'متصل':'بيتم الاتصال…'}</div>`);
+ <div class="small">${linkTxt()}</div>`);
 }
 function saveProfile(){
  const nm=((document.getElementById('pn')||{}).value||((db.profile||{}).name)||'').trim();
@@ -325,13 +325,25 @@ function totalCard(b){const n=mineAll().length;
 function priceFor(t){if(t&&t.priceSet&&+t.price)return +t.price;const hasOpp=mineAll().some(b=>{const bt=trip(b.tripId);return bt&&(bt.dir||'out')!==(t.dir||'out')});return hasOpp?ONE-RT:ONE}
 
 /* ---------- sync over ntfy ---------- */
-async function sync(force){
+let CUR=0; try{CUR=+(localStorage.getItem('wasalni_cur')||0)||0}catch(e){}
+function setCur(t){const v=+t||0;if(v>CUR){CUR=v;try{localStorage.setItem('wasalni_cur',String(CUR))}catch(e){}}}
+let LINK='down', LINKT=0;
+function linkTxt(){return LINK==='live'?'متصل':(LINK==='poll'?'متصل • تحديث كل شوية':'مش قادر أوصل بالسيرفر — بحاول تاني')}
+function linkOk(){LINK='live';LINKT=Date.now();redraw()}
+function linkBad(){if(LINK!=='down'){LINK='down';LINKT=Date.now();redraw()}}
+async function sync(force,evsIn){
  if(!force && Date.now()-LASTSYNC<1500) return;
  try{
   if(pending()) await flushOutbox();
-  const r=await fetch(NT+'/json?poll=1&since=all',{cache:'no-store'});
-  const txt=await r.text();
-  const evs=txt.split('\n').filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(x=>x&&x.event==='message');
+  let evs=evsIn;
+  if(!evs){
+   const since=CUR?Math.max(0,Math.floor(CUR/1000)-2):'all';
+   const r=await fetch(NT+'/json?poll=1&since='+since,{cache:'no-store'});
+   if(r.status===429)throw new Error('429');
+   const txt=await r.text();
+   evs=txt.split('\n').filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(x=>x&&x.event==='message');
+   evs.forEach(e=>{if(e&&e.time)setCur(e.time*1000)});
+  }
   const map=new Map(), cancel=new Set(), used=new Set(), remote=new Set(), regs=new Map(), freed=new Set(), del=new Set(), delT=new Map();
   let drvList=null, tripList=null;
   const votes=new Map(), attNew=new Map(), opMap=new Map(); let cyRec=null, roRec=null; vdSet=new Map(), vdUnSet=new Map(), vdPurge=new Map(); let vdClr=false, vdClrT=0;
@@ -430,17 +442,17 @@ async function sync(force){
   }
   if(drvList)db.drivers=drvList.map(x=>({id:x.id,name:x.name||'',phone:x.phone||'',plate:x.plate||''}));
   if(tripList&&tripList.length)db.trips=tripList.map(t=>Object.assign({},t,{stops:(t.stops&&t.stops.length)?t.stops:STOPS.slice()}));
-  SYNC=true; LASTSYNC=Date.now(); try{ensureBoth(true)}catch(e){} save();
+  SYNC=true; LASTSYNC=Date.now(); LINK='live'; try{ensureBoth(true)}catch(e){} save();
   const missB=db.bookings.some(b=>!remote.has(b.id));
   const missU=[...usedAll].some(i=>!used.has(i));
   const missC=[...cancelAll].some(id=>!cancel.has(id));
   const missF=[...freedAll].some(i=>!freed.has(i));
   const missR=Object.keys(regsAll).some(k=>!regs.has(+k));
   const missX=[...delAll].some(i=>!del.has(i));
-  if(missB||missU||missC||missF||missR||missX)
+  if(!evsIn&&(missB||missU||missC||missF||missR||missX))
    publish({k:'s',b:db.bookings,c:db.cancelled,u:db.usedPw,f:db.freed,x:db.regDel,r:Object.keys(regsAll).map(k=>Object.assign({i:+k},regsAll[k])),dr:db.drivers,tr:db.trips,v:Object.keys(db.votes||{}).map(k=>Object.assign({i:+k},db.votes[k])),cy:db.cycle||null});   /* never republish the registration switch: only the admin's own ro record may decide it */
   redraw();
- }catch(e){SYNC=false}
+ }catch(e){SYNC=false;linkBad()}
 }
 async function publish(obj){
  try{const r=await fetch(NT,{method:'POST',body:JSON.stringify(obj)});return !!r.ok}catch(e){return false}
@@ -562,7 +574,7 @@ function login(){
  <button class="btn" onclick="doLogin()">دخول</button>
  <div class="small" style="margin-top:6px">بتكتبه مرة واحدة بس — بعد كده التطبيق بيفتح لوحده على طول.</div>
  <button class="btn ghost" onclick="go('home')">رجوع</button>
- <div class="small">${SYNC?'متصل':'بيتم الاتصال…'}</div>`);
+ <div class="small">${linkTxt()}</div>`);
 }
 function doLogin(){
  const v=(document.getElementById('pw')||{}).value||'';
@@ -605,7 +617,7 @@ function student(){
   <div class="row"><span class="chip">${ar(14-n)} كراسي فاضية</span><span class="chip grey">${dirlbl(t.dir)}</span></div></button>`}).join('');
  const rtCard=ROUND?`<div class="card row" style="margin-bottom:12px"><span class="t1">رايح جاي</span><span class="price">${ar(roundPrice())}<span style="font-size:12px">ج</span></span></div>`:'';
  $(brand('طالب')+`<h1>أهلاً بيك</h1><div class="sub">اختار رحلتك</div>${rtCard}${cards||'<div class="card t2">مفيش رحلات في الاتجاه ده</div>'}
- <div class="small">${SYNC?'الحجوزات متزامنة بين كل الموبايلات':'بيتم الاتصال…'}</div>
+ <div class="small">${linkTxt()}</div>
  <button class="btn ghost" onclick="go('direction')">رجوع</button>`);
 }
 function seats(id){
@@ -647,7 +659,7 @@ function render(){
  ${ROUND?(mineAll().length?'<div class="small" style="color:#FFC24B">دي رحلة الرجوع — ضمن الـ'+ar(roundPrice())+' ج</div>':''):''}
  <button class="btn" onclick="confirmBook()">${draft.seat?('أكّد كرسي '+ar(draft.seat)):'اختار كرسي الأول'}</button>
  <button class="btn ghost" onclick="go('student')">رجوع</button>
- <div class="small">${SYNC?'متزامن • بيتحدث لوحده':'بيتم الاتصال…'}</div>`);
+ <div class="small">${linkTxt()}</div>`);
  const _nm=document.getElementById('nm'); if(_nm&&draft.name)_nm.value=draft.name;
  const _st=document.getElementById('st'); if(_st&&draft.stop)_st.value=draft.stop;
 }
@@ -1540,7 +1552,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=119;
+const VER=120;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1567,7 +1579,7 @@ function checkVer(){
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
- const SWV='119';
+ const SWV='120';
  try{
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     const ping=()=>{try{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({ver:SWV})}catch(e){}};
@@ -1582,8 +1594,27 @@ if('serviceWorker' in navigator){
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
  setTimeout(checkVer,3000);
 }
-sync(true);
-setInterval(()=>{sync(false)},5000);
+function bootSync(){sync(true).then(()=>{if(CUR)connect();else setTimeout(bootSync,5000)}).catch(()=>setTimeout(bootSync,5000))}
+let _es=null,_bo=4000,_tries=0,_poll=null;
+function stopStream(){try{if(_es){_es.close();_es=null}}catch(e){}}
+function startPoll(){if(_poll)return;LINK='poll';redraw();_poll=setInterval(()=>{if(!document.hidden)sync(true)},45000)}
+function connect(){
+ stopStream();
+ if(typeof EventSource==='undefined'){startPoll();return}
+ try{
+  const since=CUR?Math.max(0,Math.floor(CUR/1000)-2):'all';
+  _es=new EventSource(NT+'/sse?since='+since);
+  _es.onopen=function(){_bo=4000;_tries=0;if(_poll){clearInterval(_poll);_poll=null}linkOk()};
+  _es.onmessage=function(m){try{const o=JSON.parse(m.data);if(o&&o.event==='message'&&o.message){setCur((o.time||0)*1000);sync(true,[{message:o.message,time:o.time}])}}catch(e){}};
+  _es.onerror=function(){
+   stopStream();_tries++;linkBad();
+   if(_tries>=3){startPoll()}
+   setTimeout(connect,_bo);_bo=Math.min(_bo*2,60000);
+  };
+ }catch(e){startPoll()}
+}
+bootSync();
+setInterval(()=>{if(pending())flushOutbox()},15000);
 window.addEventListener('online',()=>sync(true));
 setInterval(()=>{const v=view.name;if(v==='driver'||v==='admin'||v==='drivertrip'||v==='admintrip'||v==='driverstop'||v==='apppeople')redraw()},30000);
 setTimeout(reReg,1500);

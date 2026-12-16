@@ -1,5 +1,5 @@
-const C='wasalni-v119';
-const VER='119';
+const C='wasalni-v120';
+const VER='120';
 const seen=new Map();
 self.addEventListener('message',e=>{try{if(e.data&&e.data.ver&&e.source&&e.source.id)seen.set(e.source.id,String(e.data.ver))}catch(_){}});
 const ASSETS=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
