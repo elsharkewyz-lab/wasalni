@@ -798,18 +798,14 @@ function vote(){
   <span class="t1" style="font-size:18px">${lbl}</span>
   <span class="chip">${ar(c[d])} صوت</span></button>`).join('');
  $(brand('طالب')+`<h1 style="font-size:26px">رايح ولا جاي؟</h1>
- <div class="sub">اختار نوع رحلتك — التصويت بيتغيّر لوحده كل ٢٠ ساعة.</div>
- <div class="card" style="margin-top:12px;border-color:rgba(255,194,75,.35)"><div class="row"><div class="t2">دورة ${ar(cy+1)}</div><span class="chip">بتتغير كل ٢٠ ساعة</span></div>
- <div class="small" style="margin-top:6px">الدورة الجديدة بعد <b id="vleft">${leftTxt()}</b> — والتصويت بيبدأ من الأول.</div>
- ${mine?`<div class="divider"></div><div class="small" style="color:#7be8b4">سجلت في الدورة دي: ${vlabel(mine.d)} — والتسجيل بيفتح تاني مع الدورة الجديدة.</div>`:''}</div>
  <div style="margin-top:16px;display:flex;flex-direction:column;gap:12px">${btns}</div>
- ${(function(){try{return ('Notification' in window)&&Notification.permission==='default'?'<button class="btn ghost" onclick="askNotify()">فعّل الإشعارات</button>':''}catch(e){return ''}})()}
  <button class="btn ghost" onclick="go('home')">رجوع</button>
- <div style="display:flex;justify-content:flex-end;margin-top:16px">
+ <div style="display:flex;justify-content:flex-start;margin-top:16px">
   <div onclick="myInfo()" title="البيانات الشخصية" style="width:62px;height:62px;border-radius:50%;cursor:pointer;border:2px solid #FFC24B;background:#0d1b2a;box-shadow:0 6px 18px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;overflow:hidden">
    ${ava(db.stu,(((db.votes||{})[db.stu]||{}).n||'•').trim()[0],58)}
   </div>
  </div>
+ <div class="small" style="text-align:right;margin-top:6px">البيانات الشخصية</div>
 `);
  if(window._vT)clearInterval(window._vT);
  const cy0=cy;
@@ -1266,7 +1262,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.setVote=setVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=79;
+const VER=81;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
