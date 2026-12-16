@@ -835,11 +835,15 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.setVote=setVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=28;
+const VER=29;
 function checkVer(){
  fetch('./sw.js',{cache:'no-store'}).then(r=>r.text()).then(t=>{
   const m=t.match(/wasalni-v(\d+)/); if(!m)return;
-  if(+m[1]>VER){const ae=document.activeElement;if(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))return;location.reload()}
+  if(+m[1]>VER){const ae=document.activeElement;if(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))return;
+  let last=0;try{last=+(sessionStorage.getItem('wzVerR')||0)}catch(e){}
+  if(Date.now()-last<20000)return;
+  try{sessionStorage.setItem('wzVerR',String(Date.now()))}catch(e){}
+  location.reload()}
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
