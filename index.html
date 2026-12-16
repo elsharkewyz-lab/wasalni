@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="90">
-<!-- ver 90 -->
+<meta name="app-ver" content="91">
+<!-- ver 91 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -216,7 +216,7 @@ function load(){let _o=null;try{const r=localStorage.getItem(LS);if(r)_o=JSON.pa
  return {trips:[
   {id:'t1',dir:'out',from:'فاقوس',to:'جامعة الزقازيق الأهلية',time:'٣:٠٠ عصراً',price:70,driver:'محمد السواق',plate:'هايس أبيض',phone:'',stops:STOPS.slice(),started:false},
   {id:'t2',dir:'back',from:'جامعة الزقازيق الأهلية',to:'فاقوس',time:'٦:٠٠ مساءً',price:70,driver:'محمد السواق',plate:'هايس أبيض',phone:'',stops:STOPS.slice(),started:false}],
-  drivers:[{id:'d1',name:'محمد السواق',phone:'',plate:'هايس أبيض'}], votes:{}, att:{}, opens:{}, vdel:{}, bookings:[], cancelled:[], usedPw:[], freed:[], regs:{}, regDel:[], photos:JSON.parse(localStorage.getItem('wph')||'{}'), thumb:localStorage.getItem('wthumb')||'', outbox:[], profile:JSON.parse(localStorage.getItem('wprof')||'null'), auth:localStorage.getItem('wauth')||'', photo:localStorage.getItem('wphoto')||'', mine:localStorage.getItem('wme')||'',
+  drivers:[{id:'d1',name:'محمد السواق',phone:'',plate:'هايس أبيض'}], votes:{}, att:{}, opens:{}, cycle:{n:0,t:0}, vdel:{}, bookings:[], cancelled:[], usedPw:[], freed:[], regs:{}, regDel:[], photos:JSON.parse(localStorage.getItem('wph')||'{}'), thumb:localStorage.getItem('wthumb')||'', outbox:[], profile:JSON.parse(localStorage.getItem('wprof')||'null'), auth:localStorage.getItem('wauth')||'', photo:localStorage.getItem('wphoto')||'', mine:localStorage.getItem('wme')||'',
  mineIds:JSON.parse(localStorage.getItem('wmids')||'[]'),
  stu:(localStorage.getItem('wstu')===null?null:Number(localStorage.getItem('wstu')))}}
 function save(){try{localStorage.setItem(LS,JSON.stringify(db))}catch(e){}}
@@ -278,7 +278,7 @@ async function sync(force){
   const evs=txt.split('\n').filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(x=>x&&x.event==='message');
   const map=new Map(), cancel=new Set(), used=new Set(), remote=new Set(), regs=new Map(), freed=new Set(), del=new Set();
   let drvList=null, tripList=null;
-  const votes=new Map(), attMap=new Map(), attNew=new Map(), opMap=new Map(), vdSet=new Map(), vdUnSet=new Set(), vdPurge=new Set(); let vdClr=false;
+  const votes=new Map(), attMap=new Map(), attNew=new Map(), opMap=new Map(); let cyRec=null; vdSet=new Map(), vdUnSet=new Set(), vdPurge=new Set(); let vdClr=false;
   for(const e of evs){
     let d;try{d=JSON.parse(e.message)}catch(_){continue}
     if(!d||!d.k)continue;
@@ -292,6 +292,7 @@ async function sync(force){
     else if(d.k==='v'&&d.i!=null){votes.set(+d.i,{d:d.d,t:d.t||0,n:d.n||'',ph:d.ph||'',st:d.st||'',c:d.c,e:d.e||0});if(d.img){db.photos=Object.assign({},db.photos||{});db.photos[+d.i]=d.img;try{localStorage.setItem('wph',JSON.stringify(db.photos))}catch(e){}}}
     else if(d.k==='a'&&d.i!=null&&d.c!=null){attMap.set(d.c+':'+d.i, d.on?{t:d.t||Date.now()}:null);
       const kk=+d.i, tt=d.t||Date.now(); attNew.set(kk, d.on?{v:'yes',c:d.c||0,t:tt}:{del:true,t:tt})}
+    else if(d.k==='cy'&&d.n!=null){const tt=d.t||0; if(!cyRec||tt>=(cyRec.t||0))cyRec={n:+d.n,t:tt}}
     else if(d.k==='op'&&d.i!=null){const k=+d.i, tt=d.t||0, prev=opMap.get(k);
       opMap.set(k,{n:Math.max(d.n||0,(prev&&prev.n)||0),first:Math.min((prev&&prev.first)||tt,tt),last:Math.max((prev&&prev.last)||0,tt),st:(tt>=((prev&&prev.last)||0))?!!d.st:!!(prev&&prev.st)})}
     else if(d.k==='att'&&d.i!=null){const k=+d.i, tt=d.t||0; const prev=attNew.get(k); if(!prev||tt>=(prev.t||0)) attNew.set(k, d.v?{v:d.v,c:d.c||0,t:tt}:{del:true,t:tt})}
@@ -327,6 +328,7 @@ async function sync(force){
   db.regDel=[...delAll];
   db.regs=regsAll;
   if(attMap.size){const aa=Object.assign({},db.att||{});for(const [k,x] of attMap){if(x)aa[k]=x;else delete aa[k]}db.att=aa}
+  if(cyRec){const cur=db.cycle||{n:0,t:0};if((cyRec.t||0)>=(cur.t||0))db.cycle={n:cyRec.n,t:cyRec.t}}
   if(opMap.size){const oo=Object.assign({},db.opens||{});for(const [k,x] of opMap){const cur=oo[k]||{};oo[k]={n:Math.max(x.n||0,cur.n||0),first:Math.min(x.first||0,cur.first||0)||x.first,last:Math.max(x.last||0,cur.last||0),st:(x.last>=cur.last)?!!x.st:!!cur.st}}db.opens=oo}
   if(attNew.size){const aa=Object.assign({},db.att||{});for(const [k,x] of attNew){const cur=aa[k];if(x.del){if(!cur||(cur.t||0)<=(x.t||0))delete aa[k]}else if(!cur||(x.t||0)>=(cur.t||0))aa[k]=x}db.att=aa}
   if(votes.size){const vv=Object.assign({},db.votes||{});for(const [k,x] of votes){if(!vv[k]||(x.t||0)>=(vv[k].t||0))vv[k]=x}db.votes=vv}
@@ -794,9 +796,8 @@ function saveTrip(id){
 }
 
 const VOPTS=[['both','رايح و جاي'],['out','رايح فقط'],['back','جاي فقط']];
-const CYCLE_MS=20*3600*1000, CYCLE0=Date.UTC(2026,11,15,22,0,0);
-function cycleNow(){return Math.floor((Date.now()-CYCLE0)/CYCLE_MS)}
-function cycleLeft(){return CYCLE_MS-((Date.now()-CYCLE0)%CYCLE_MS)}
+function cycleNow(){try{const c=db&&db.cycle;return (c&&typeof c.n==='number')?c.n:0}catch(e){return 0}}
+function cycleLeft(){return 0}
 function leftTxt(){const t=Math.max(0,Math.floor(cycleLeft()/1000)),h=Math.floor(t/3600),m=Math.floor((t%3600)/60);
  return (h?ar(h)+' ساعة ':'')+ar(m)+' دقيقة'}
 function vlabel(d){return d==='both'?'رايح و جاي':(d==='out'?'رايح فقط':'جاي فقط')}
@@ -986,7 +987,7 @@ function selVote(d){
  if(!stuOk()){view={name:'login'};return login()}
  const cy=cycleNow(), cur=(db.votes||{})[db.stu]||{};
  if(cur.c===cy&&!isDel(db.stu)){
-  alert('انت سجلت خلاص في الدورة دي.\nتقدر تسجل تاني بعد '+leftTxt()+' لما الدورة الجديدة تبدأ.');
+  alert('انت سجلت خلاص النهاردة.\nالتسجيل بيفتح تاني الساعة ٣ العصر.');
   return;
  }
  window._pendD=d; try{localStorage.setItem('wpend',d)}catch(e){}
@@ -1006,7 +1007,7 @@ function confirmVote(){
  const cy=cycleNow(), cur=(db.votes||{})[db.stu]||{};
  if(!(cur.c===cy&&!isDel(db.stu))&&!isRegOpen()){alert('التسجيل بيفتح الساعة ٣ العصر');return}
  if(cur.c===cy&&!isDel(db.stu)){
-  alert('انت سجلت خلاص في الدورة دي.\nتقدر تسجل تاني بعد '+leftTxt()+' لما الدورة الجديدة تبدأ.');
+  alert('انت سجلت خلاص النهاردة.\nالتسجيل بيفتح تاني الساعة ٣ العصر.');
   return;
  }
  let pd=window._pendD; if(!pd){try{pd=localStorage.getItem('wpend')||''}catch(e){pd=''}}
@@ -1140,6 +1141,13 @@ function setAtt(i,v){
  send({k:'att',i:+i,v:rec?rec.v:'',c:cy,t:rec?rec.t:Date.now()});
  sync(true); adminVotes();
 }
+function newCycle(){
+ if(db.auth!=='admin')return;
+ if(!confirm('تبدأ دورة جديدة؟\nالتسجيلات والأعداد والحضور هيبدأوا من صفر، والأسماء القديمة هتتشال من القوايم.'))return;
+ const n=((db.cycle||{}).n||0)+1, t=Date.now();
+ db.cycle={n:n,t:t};
+ save(); send({k:'cy',n:n,t:t}); sync(true); adminVotes();
+}
 function adminVotes(){
  if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
  view={name:'adminvotes'};
@@ -1154,7 +1162,7 @@ function adminVotes(){
    ${ph?`<div class="t2"><a href="tel:${esc(ph)}" style="color:#FFC24B;text-decoration:none">${esc(ph)}</a></div>`:'<div class="t2">مفيش رقم</div>'}</div>
    <span class="chip" onclick="event.stopPropagation();delVote(${v.i})" style="cursor:pointer;border-color:rgba(255,120,120,.5);color:#ff9d9d">حذف</span></div>`}).join('')+`</div>`:'<div class="card"><div class="t2">مفيش أصوات</div></div>');
  $(brand('الأدمن')+`<h1 style="font-size:22px">التصويت</h1>
- <div class="sub">دورة ${ar(cy+1)} — ${ar(c.both+c.out+c.back)} صوت، وبتتغير كل ٢٠ ساعة</div>
+ <div class="sub">دورة ${ar(cy+1)} — ${ar(c.both+c.out+c.back)} صوت، وبتتصفّر لما تبدأ دورة جديدة</div>
  ${sec('both','رايح و جاي')}${sec('out','رايح فقط')}${sec('back','جاي فقط')}
  ${(function(){
    const dels=Object.keys(db.votes||{}).map(k=>Object.assign({i:+k},db.votes[k])).filter(v=>isDel(v.i)).sort((a,b)=>(b.t||0)-(a.t||0));
@@ -1180,6 +1188,7 @@ function adminVotes(){
      <div class="t2">${v.st?esc(v.st):'مفيش محطة'}</div></div>
      <span style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap">${attBtn(v.i,attOf(v.i))}</span></div>`}).join('')+`</div>`;
  })()}
+ <button class="btn" onclick="newCycle()" style="margin-top:16px">ابدأ دورة جديدة</button>
  <button class="btn ghost" onclick="purgeAll()" style="color:#ff9d9d">حذف كل المحذوفين</button>
  <button class="btn ghost" onclick="go('admin')">رجوع</button>`);
 }
@@ -1283,7 +1292,7 @@ function adminRegs(){
   <div class="t2"><a href="tel:${esc(v.ph)}" style="color:#FFC24B;text-decoration:none">${esc(v.ph)}</a></div></div>
   <span class="chip">${v.c===cy?'الدورة دي':'قديم'}</span></div>`).join(''):'<div class="t2">لسه محدش سجل</div>';
  $(brand('الأدمن')+`<h1 style="font-size:22px">المسجلين</h1>
- <div class="sub">${ar(regs.length)} سجلوا في الدورة دي — وبيتصفّر لوحده كل ٢٠ ساعة</div>
+ <div class="sub">${ar(regs.length)} سجلوا في الدورة دي — وبيتصفّر لما تبدأ دورة جديدة</div>
  <div class="card" style="margin-top:14px">${rows}</div>
  <div class="small">دوس على أي حد تشوف صورته ومحطته وحضوره.</div>
  <button class="btn ghost" onclick="go('admin')">رجوع</button>`);
@@ -1352,9 +1361,9 @@ function go(v){
 window.go=go;window.pick=pick;window.confirmBook=confirmBook;window.seats=seats;
 window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
-window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
+window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=90;
+const VER=91;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
