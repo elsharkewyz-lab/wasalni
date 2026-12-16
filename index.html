@@ -23,8 +23,8 @@ html,body{height:100%}
 body{background:radial-gradient(120% 60% at 50% 0%,#123A5C 0%,var(--navy2) 45%,var(--navy) 100%);
 color:#fff;font-family:'Noto Kufi Arabic',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;
 min-height:100dvh;display:flex;justify-content:center}
-#app{width:100%;max-width:520px;min-height:100dvh;padding:18px 16px 26px;display:flex;flex-direction:column;position:relative}
-.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+#app{width:100%;max-width:520px;min-height:100dvh;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(26px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;position:relative}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;padding-top:2px}
 .brand{display:flex;align-items:center;gap:10px}
 .logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(140deg,var(--orange),var(--gold));
 display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:#071322}
@@ -1173,7 +1173,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.setVote=setVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=56;
+const VER=57;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
