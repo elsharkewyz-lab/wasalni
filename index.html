@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="117">
-<!-- ver 117 -->
+<meta name="app-ver" content="118">
+<!-- ver 118 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -352,7 +352,7 @@ async function sync(force){
       /* legacy cycle-based mark: only trustworthy with its own time, never "now" */
       if(d.t){const tt=d.t, kk=(+d.i)+'|'+dayKey(tt), prev=attNew.get(kk);
         if(!prev||tt>=(prev.t||0)) attNew.set(kk, d.on?{i:+d.i,d:dayKey(tt),v:'yes',t:tt,n:'',st:''}:{del:true,t:tt})}}
-    else if(d.k==='ro'){const tt=d.t||0; if(!roRec||tt>=(roRec.t||0))roRec={on:!!d.on,t:tt}}
+    else if(d.k==='ro'){const tt=((e.time||0)*1000)||d.t||0; if(!roRec||tt>=(roRec.t||0))roRec={on:!!d.on,t:tt}}
     else if(d.k==='cy'&&d.n!=null){const tt=d.t||0; if(!cyRec||tt>=(cyRec.t||0))cyRec={n:+d.n,t:tt}}
     else if(d.k==='op'&&d.i!=null){const k=+d.i, tt=d.t||0, prev=opMap.get(k);
       opMap.set(k,{n:Math.max(d.n||0,(prev&&prev.n)||0),first:Math.min((prev&&prev.first)||tt,tt),last:Math.max((prev&&prev.last)||0,tt),st:(tt>=((prev&&prev.last)||0))?!!d.st:!!(prev&&prev.st)})}
@@ -365,7 +365,7 @@ async function sync(force){
     else if(d.k==='dr'&&Array.isArray(d.list))drvList=d.list;
     else if(d.k==='tr'&&Array.isArray(d.list))tripList=d.list;
     else if(d.k==='s'){
-      if(d.ro){const tt=d.ro.t||0; if(!roRec||tt>=(roRec.t||0))roRec={on:!!d.ro.on,t:tt}}
+      if(d.ro){const tt=((e.time||0)*1000)||d.ro.t||0; if(!roRec||tt>=(roRec.t||0))roRec={on:!!d.ro.on,t:tt}}
       if(d.cy){const tt=d.cy.t||0; if(!cyRec||tt>=(cyRec.t||0))cyRec={n:+d.cy.n||0,t:tt}}
       (d.u||[]).forEach(i=>used.add(+i));
       (d.v||[]).forEach(o=>{if(o&&o.i!=null)votes.set(+o.i,{d:o.d,t:o.t||0,n:o.n||'',ph:o.ph||'',st:o.st||'',c:o.c})});
@@ -399,7 +399,7 @@ async function sync(force){
   db.freed=[...freedAll];
   db.regDel=[...delAll]; db.regDelT=delTAll;
   db.regs=regsAll;
-  if(roRec){const cur=db.regOpen||{on:false,t:0};if((roRec.t||0)>=(cur.t||0))db.regOpen={on:roRec.on,t:roRec.t}}
+  if(roRec)db.regOpen={on:roRec.on,t:roRec.t};   /* the topic's newest record always wins over whatever this phone had stored */
   if(cyRec){const cur=db.cycle||{n:0,t:0};if((cyRec.t||0)>=(cur.t||0))db.cycle={n:cyRec.n,t:cyRec.t}}
   if(opMap.size){const oo=Object.assign({},db.opens||{});for(const [k,x] of opMap){const cur=oo[k]||{};oo[k]={n:Math.max(x.n||0,cur.n||0),first:Math.min(x.first||0,cur.first||0)||x.first,last:Math.max(x.last||0,cur.last||0),st:(x.last>=cur.last)?!!x.st:!!cur.st}}db.opens=oo}
   if(attNew.size){const aa=Object.assign({},db.att||{});for(const [k,x] of attNew){const cur=aa[k];if(x.del){if(!cur||(cur.t||0)<=(x.t||0))delete aa[k]}else if(!cur||(x.t||0)>=(cur.t||0))aa[k]=x}db.att=aa}
@@ -902,7 +902,7 @@ function vlabel(d){return d==='both'?'رايح و جاي':(d==='out'?'رايح �
 function isDel(i){return !!(db.vdel&&db.vdel[i])}
 function voteCounts(){const c={both:0,out:0,back:0},cy=cycleNow();for(const k in (db.votes||{})){const v=db.votes[k]||{};if(v.c!==cy)continue;if(isDel(+k))continue;if(c[v.d]!=null)c[v.d]++}return c}
 function regState(){try{const r=db&&db.regOpen;return {on:!!(r&&r.on),t:(r&&r.t)||0}}catch(e){return {on:false,t:0}}}
-async function regKnown(){if(db.regOpen===undefined){try{await sync(true)}catch(e){}}return isRegOpen()}
+async function regKnown(){if(db.regOpen===undefined||(Date.now()-(LASTSYNC||0))>8000){try{await sync(true)}catch(e){}}return isRegOpen()}
 function isRegOpen(){return regState().on}
 function regClosedAlert(){return 'التسجيل قافل دلوقتي. استنى الأدمن يفتحه.'}
 function toggleReg(){
@@ -959,6 +959,8 @@ function vote(){
 }
 function recVote(d){
  if(db.stu==null||db.stu<0)return;
+ const _cy=cycleNow(),_cur=(db.votes||{})[db.stu]||{};
+ if(!(_cur.c===_cy&&!isDel(db.stu))&&!isRegOpen())return;
  const nm=(db.profile||{}).name||'',now=Date.now(),cy=cycleNow();
  db.votes=Object.assign({},db.votes); db.votes[db.stu]={d:d,t:now,n:nm,c:cy};
  save(); send({k:'v',i:db.stu,d:d,t:now,n:nm,c:cy});
@@ -1091,13 +1093,14 @@ function saveMyInfo(){
  alert('تم الحفظ');
  vote();
 }
-function selVote(d){
+async function selVote(d){
  if(!stuOk()){view={name:'login'};return login()}
  const cy=cycleNow(), cur=(db.votes||{})[db.stu]||{};
  if(cur.c===cy&&!isDel(db.stu)){
   alert('انت سجلت خلاص النهاردة.');
   return;
  }
+ if(!(await regKnown())){alert(regClosedAlert());return}
  window._pendD=d; try{localStorage.setItem('wpend',d)}catch(e){}
  vote();
 }
@@ -1537,7 +1540,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=117;
+const VER=118;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1564,7 +1567,7 @@ function checkVer(){
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
- const SWV='117';
+ const SWV='118';
  try{
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     const ping=()=>{try{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({ver:SWV})}catch(e){}};
