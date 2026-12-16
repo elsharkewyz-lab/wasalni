@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="105">
-<!-- ver 105 -->
+<meta name="app-ver" content="106">
+<!-- ver 106 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -258,7 +258,18 @@ function brand(role){const staff=(role==='السواق'||role==='الأدمن');
 <div style="display:flex;align-items:center;gap:8px">${staff?`<span class="chip" style="font-size:13px">${nowStr()}</span>`:''}<div class="role">${role}</div></div></div>`}
 function trip(id){return db.trips.find(t=>t.id===id)}
 function bookingsOf(id){return db.bookings.filter(b=>b.tripId===id)}
-function seatTaken(id,seat){return db.bookings.find(b=>b.tripId===id&&b.seat===seat)}
+function tripBuses(t){if(!t)return[]; if(!t.buses||!t.buses.length)t.buses=[{id:t.id+'-b1',drv:''}]; return t.buses}
+function bookingsOfBus(tid,bid){const t=trip(tid); const first=tripBuses(t)[0]; return (db.bookings||[]).filter(b=>b.tripId===tid&&(b.bus||(first&&first.id))===bid)}
+function seatsIn(tid,bid){return bookingsOfBus(tid,bid).reduce((s,b)=>s+(+b.seats||1),0)}
+function busFree(t,bid){return Math.max(0,14-seatsIn(t.id,bid))}
+function tripTaken(t){return (db.bookings||[]).filter(b=>b.tripId===t.id).reduce((s,b)=>s+(+b.seats||1),0)}
+function tripSeats(t){return tripBuses(t).length*14}
+function tripFree(t){return Math.max(0,tripSeats(t)-tripTaken(t))}
+function firstFreeBus(t){return tripBuses(t).find(b=>busFree(t,b.id)>0)||null}
+function firstFreeSeat(t,bid){for(let n=1;n<=14;n++){if(!seatTaken(t.id,bid,n))return n}return 0}
+function seatTaken(id,bus,seat){
+ if(seat===undefined){seat=bus;const t=trip(id);bus=(tripBuses(t)[0]||{}).id}
+ return (db.bookings||[]).find(b=>b.tripId===id&&b.seat===seat&&(b.bus||((tripBuses(trip(id))[0]||{}).id))===bus)}
 function myIds(){const a=(db.mineIds&&db.mineIds.length)?db.mineIds:(db.mine?[db.mine]:[]);return a.filter(id=>db.bookings.some(b=>b.id===id))}
 function myId(){const a=myIds();return a.length?a[a.length-1]:''}
 function mineAll(){return myIds().map(id=>db.bookings.find(b=>b.id===id)).filter(Boolean)}
@@ -270,7 +281,7 @@ function myTotal(){return mineAll().reduce((s,b)=>s+(b.paid||(trip(b.tripId)||{}
 function totalCard(b){const n=mineAll().length;
  if(ROUND)return `<div class="card row"><span class="t2">إجمالي رايح جاي</span><span class="price">${ar(BOTH)}<span style="font-size:12px">ج</span></span></div>`;
  return `<div class="card row"><span class="t2">سعر الرحلة</span><span class="price">${ar(myTotal())}<span style="font-size:12px">ج</span></span></div>`}
-function priceFor(t){const hasOpp=mineAll().some(b=>{const bt=trip(b.tripId);return bt&&(bt.dir||'out')!==(t.dir||'out')});return hasOpp?ONE-RT:ONE}
+function priceFor(t){if(t&&t.priceSet&&+t.price)return +t.price;const hasOpp=mineAll().some(b=>{const bt=trip(b.tripId);return bt&&(bt.dir||'out')!==(t.dir||'out')});return hasOpp?ONE-RT:ONE}
 
 /* ---------- sync over ntfy ---------- */
 async function sync(force){
@@ -287,7 +298,8 @@ async function sync(force){
     let d;try{d=JSON.parse(e.message)}catch(_){continue}
     if(!d||!d.k)continue;
     try{
-    if(d.k==='b'||d.k==='c'){/* legacy booking events: ignored by the vote-only app */}
+    if(d.k==='c'&&d.id)cancel.add(d.id);
+    else if(d.k==='b'&&d.id){map.set(d.id,{id:d.id,tripId:d.tripId,bus:d.bus||'',seat:d.seat,seats:d.seats||1,name:d.name||'',stop:d.stop||'',paid:d.paid,yr:d.yr,col:d.col,ri:d.ri,t:d.t||0})}
     else if(d.k==='c'&&d.id)cancel.add(d.id);
     else if(d.k==='p'&&d.i!=null)used.add(+d.i);
     else if(d.k==='r'&&d.i!=null){regs.set(+d.i,{name:d.name,yr:d.yr,col:d.col,t:d.t||0});
@@ -316,6 +328,7 @@ async function sync(force){
       if(d.cy){const tt=d.cy.t||0; if(!cyRec||tt>=(cyRec.t||0))cyRec={n:+d.cy.n||0,t:tt}}
       (d.u||[]).forEach(i=>used.add(+i));
       (d.v||[]).forEach(o=>{if(o&&o.i!=null)votes.set(+o.i,{d:o.d,t:o.t||0,n:o.n||'',ph:o.ph||'',st:o.st||'',c:o.c})});
+      (d.b||[]).forEach(x=>{if(x&&x.id&&!map.has(x.id))map.set(x.id,x)});
       if(Array.isArray(d.dr))drvList=d.dr;
       if(Array.isArray(d.tr))tripList=d.tr;
     }
@@ -565,14 +578,20 @@ function render(){
  if(!profOk()){view={name:'profile'};return profile()}
  const t=trip(draft.tripId); if(!t){view={name:'direction'};return direction()}
  const bk=bookingsOf(t.id); const mid=myId();
+ const buses=tripBuses(t);
+ if(!draft.bus||!buses.some(b=>b.id===draft.bus))draft.bus=(firstFreeBus(t)||buses[0]).id;
+ const curBus=draft.bus;
+ const busChips=buses.length>1?`<div style="display:flex;gap:8px;overflow-x:auto;margin-top:10px">`+buses.map((b,i)=>{const f=busFree(t,b.id);
+   return `<span class="chip" onclick="pickBus('${b.id}')" style="cursor:pointer;white-space:nowrap;border-color:${b.id===curBus?'#FFC24B':'rgba(255,194,75,.28)'};color:${f?'#FFC24B':'#ff9d9d'}">باص ${ar(i+1)} · ${f?ar(f)+' فاضي':'اكتمل'}</span>`}).join('')+`</div>`:'';
  const rows=SEATROWS.map((r,ri)=>`<div class="seatrow${ri===0?' front':''}">`+
   (ri===0?`<div class="driver">السواق</div>`:'')+
-  r.map(n=>{const b=seatTaken(t.id,n);
+  r.map(n=>{const b=seatTaken(t.id,curBus,n);
     const isMine=b&&b.id===mid;
     const cls='seat'+(b?(isMine?' mine':' taken'):'')+(draft.seat===n&&!b?' mine':'');
     const txt=b?(b.name||'•').trim()[0]:ar(n);
     return `<button class="${cls}" ${b?'disabled':''} onclick="pick(${n})">${esc(txt)}</button>`}).join('')+`</div>`).join('');
- $(brand('اختيار الكرسي')+`<div class="row"><h1 style="font-size:22px">${esc(t.time)}</h1><span class="chip">${ar(14-bk.length)} فاضي</span></div>
+ $(brand('اختيار الكرسي')+`<div class="row"><h1 style="font-size:22px">${esc(t.time)}</h1><span class="chip">${ar(tripFree(t))} فاضي</span></div>
+ ${busChips}
  <div class="bus">${rows}</div>
  <div class="legend"><span><span class="dotl" style="background:rgba(255,194,75,.25);border:1.5px solid #FFC24B"></span>فاضي</span>
  <span><span class="dotl" style="background:#FFC24B"></span>كرسيك</span>
@@ -590,7 +609,8 @@ function render(){
  const _nm=document.getElementById('nm'); if(_nm&&draft.name)_nm.value=draft.name;
  const _st=document.getElementById('st'); if(_st&&draft.stop)_st.value=draft.stop;
 }
-function pick(n){const t=trip(draft.tripId);if(seatTaken(t.id,n))return;
+function pickBus(bid){draft.bus=bid;draft.seat=null;render()}
+function pick(n){const t=trip(draft.tripId);if(seatTaken(t.id,draft.bus||(tripBuses(t)[0]||{}).id,n))return;
  draft.name=document.getElementById('nm').value;draft.stop=document.getElementById('st').value;
  draft.seat=n;render()}
 async function confirmBook(){
@@ -603,13 +623,17 @@ async function confirmBook(){
  if(!draft.name)return alert('اكتب اسمك');
  if(!nameOk(draft.name))return nameErrShow('nm_err',true);
  if(!draft.stop)return alert('اختار المحطة');
- if(seatTaken(t.id,draft.seat))return alert('الكرسي ده اتحجز، اختار تاني');
+ let busId=draft.bus;
+ if(!busId||busFree(t,busId)<=0){const fb=firstFreeBus(t); if(!fb)return alert('الرحلة اكتملت، كل الباصات مليانة'); busId=fb.id}
+ let seat=draft.seat;
+ if(!seat||seatTaken(t.id,busId,seat)){seat=firstFreeSeat(t,busId); if(!seat)return alert('الباص ده اكتمل، اختار باص تاني')}
  const id='b'+Date.now()+Math.random().toString(36).slice(2,6);
  const paid=priceFor(t);
+ const nSeats=1;
  addMine(id);
- db.bookings=(db.bookings||[]).concat([{id:id,tripId:t.id,seat:draft.seat,name:draft.name,stop:draft.stop,paid:paid,yr:(db.profile||{}).year,col:(db.profile||{}).college,ri:db.stu}]);
+ db.bookings=(db.bookings||[]).concat([{id:id,tripId:t.id,bus:busId,seat:seat,seats:nSeats,name:draft.name,stop:draft.stop,paid:paid,yr:(db.profile||{}).year,col:(db.profile||{}).college,ri:db.stu}]);
  save();
- send({k:'b',id:id,tripId:t.id,seat:draft.seat,name:draft.name,stop:draft.stop,paid:paid,yr:(db.profile||{}).year,col:(db.profile||{}).college,ri:db.stu});
+ send({k:'b',id:id,tripId:t.id,bus:busId,seat:seat,seats:nSeats,name:draft.name,stop:draft.stop,paid:paid,yr:(db.profile||{}).year,col:(db.profile||{}).college,ri:db.stu});
  recVote(ROUND?'both':(draft.dir||((t.dir||'out')==='back'?'back':'out')));
  if(ROUND&&(t.dir||'out')==='out'){
   const backT=db.trips.find(x=>(x.dir||'out')==='back'&&!mineAll().some(m=>m.tripId===x.id));
@@ -745,8 +769,8 @@ function driverTrip(id){
    <span class="chip">${ar(p.length)}</span></div></div>`}).join('');
  $(brand('السواق')+`<h1 style="font-size:22px">${esc(t.time)}</h1>
  <div class="row" style="margin-top:14px;gap:10px">
-  <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900;color:var(--gold)">${ar(bk.length)}</div><div class="t2">حاجز</div></div>
-  <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(14-bk.length)}</div><div class="t2">فاضي</div></div>
+  <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900;color:var(--gold)">${ar(tripTaken(t))}</div><div class="t2">حاجز</div></div>
+  <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(tripFree(t))}</div><div class="t2">فاضي</div></div>
   <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(bk.reduce((s,b)=>s+(b.paid||t.price),0))}</div><div class="t2">ج</div></div>
  </div>
  <h2>المحطات</h2>${stops}
@@ -811,7 +835,7 @@ function saveTrip(id){
  const g=x=>((document.getElementById(x)||{}).value||'').trim();
  const t=trip(id); if(!t)return;
  t.time=g('e_time')||t.time;
- t.price=+g('e_price')||t.price;
+ const pv=g('e_price'); if(pv!==''){const pv2=+pv; if(pv2&&pv2!==priceFor(t)){t.price=pv2;t.priceSet=true}}
  t.driver=g('e_driver')||t.driver;
  t.plate=g('e_plate')||t.plate;
  db.trips=db.trips.map(x=>x.id===id?t:x);
@@ -1385,7 +1409,8 @@ function adminTrip(id){
  view={name:'admintrip',id:id};
  const t=trip(id);const bk=bookingsOf(id);
  const lis=bk.length?bk.map(b=>`<div class="li">${ava(b.ri,(b.name||'•').trim()[0],34)}
-  <div style="flex:1"><div class="t1" style="font-size:14px">${esc(b.name)}</div><div class="t2">${esc(b.stop)} • كرسي ${ar(b.seat)}</div></div>
+  <div style="flex:1"><div class="t1" style="font-size:14px">${esc(b.name)}</div><div class="t2">${esc(b.stop)} • باص ${ar(tripBuses(t).findIndex(x=>x.id===(b.bus||tripBuses(t)[0].id))+1)} • كرسي ${ar(b.seat)}</div></div>
+  <input type="number" min="1" max="14" value="${+(b.seats||1)}" onchange="setSeats('${b.id}',this.value)" style="width:58px;text-align:center;font-weight:900">
   <button class="chip grey" style="border:0;font-family:inherit" onclick="removeBooking('${b.id}')">حذف</button></div>`).join(''):'<div class="t2">مفيش حجوزات</div>';
  $(brand('الأدمن')+`<h1 style="font-size:22px">${esc(t.from)} ← ${esc(t.to)}</h1>
  <div class="sub">${esc(t.time)} • ${esc(t.driver)}</div>
@@ -1394,17 +1419,46 @@ function adminTrip(id){
   <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(14-bk.length)}</div><div class="t2">فاضي</div></div>
   <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(bk.reduce((s,b)=>s+(b.paid||t.price),0))}</div><div class="t2">ج</div></div>
  </div>
+ <h2>الباصات (${ar(tripBuses(t).length)})</h2>
+ <div class="card">${tripBuses(t).map((b,i)=>`<div class="li"><div style="flex:1"><div class="t1" style="font-size:14px">باص ${ar(i+1)}${b.drv?' • '+esc(b.drv):''}</div>
+  <div class="t2">${ar(seatsIn(t.id,b.id))} حاجز • ${busFree(t,b.id)?ar(busFree(t,b.id))+' فاضي':'اكتمل'}</div></div>
+  ${tripBuses(t).length>1?`<button class="chip grey" style="border:0;font-family:inherit" onclick="delBus('${t.id}','${b.id}')">حذف</button>`:''}</div>`).join('')}
+  <button class="btn ghost" onclick="addBus('${t.id}')" style="margin-top:10px">+ باص جديد (١٤ كرسي)</button></div>
  <h2>الحاجزين</h2><div class="card">${lis}</div>
  <h2>تعديل الرحلة</h2>
  <div class="card">
   <label>الميعاد</label><input id="e_time" value="${esc(t.time||'')}">
   <label style="display:block;margin-top:10px">السعر (جنيه)</label><input id="e_price" type="number" value="${+t.price||70}">
-  <label style="display:block;margin-top:10px">السواق</label><select id="e_driver">${(db.drivers||[]).map(d=>`<option value="${esc(d.name)}"${d.name===t.driver?' selected':''}>${esc(d.name)}</option>`).join('')||`<option value="${esc(t.driver||'')}">${esc(t.driver||'—')}</option>`}</select>
+  <label style="display:block;margin-top:10px">السواق</label><input id="e_driver" value="${esc(t.driver||'')}" placeholder="اسم السواق">
   <label style="display:block;margin-top:10px">العربية</label><input id="e_plate" value="${esc(t.plate||'')}">
  </div>
  <button class="btn" onclick="saveTrip('${t.id}')">احفظ التعديل</button>
  <button class="btn ghost" onclick="delTrip('${t.id}')" style="color:#ff8f8f">احذف الرحلة</button>
  <button class="btn ghost" onclick="go('admin')">رجوع</button>`);
+}
+function setSeats(bid,v){
+ if(db.auth!=='admin')return;
+ const n=Math.max(1,Math.min(14,+v||1));
+ db.bookings=db.bookings.map(b=>b.id===bid?Object.assign({},b,{seats:n}):b);
+ save();
+ const b=db.bookings.find(x=>x.id===bid);
+ if(b)publish({k:'b',id:b.id,tripId:b.tripId,bus:b.bus||'',seat:b.seat,seats:n,name:b.name,stop:b.stop,paid:b.paid,yr:b.yr,col:b.col,ri:b.ri});
+ sync(true); adminTrip(b?b.tripId:view.id);
+}
+function addBus(tid){
+ if(db.auth!=='admin')return;
+ const t=trip(tid); if(!t)return;
+ t.buses=tripBuses(t).concat([{id:t.id+'-b'+Date.now().toString(36),drv:''}]);
+ db.trips=db.trips.map(x=>x.id===tid?t:x); save(); pubTrips(); adminTrip(tid);
+}
+function delBus(tid,bid){
+ if(db.auth!=='admin')return;
+ const t=trip(tid); if(!t)return;
+ if(tripBuses(t).length<=1)return alert('الرحلة لازم يبقى فيها باص واحد على الأقل');
+ if(bookingsOfBus(tid,bid).length&&!confirm('الباص فيه حاجزين — أأكد الحذف؟'))return;
+ t.buses=tripBuses(t).filter(b=>b.id!==bid);
+ db.bookings=(db.bookings||[]).filter(b=>!(b.tripId===tid&&b.bus===bid));
+ db.trips=db.trips.map(x=>x.id===tid?t:x); save(); pubTrips(); sync(true); adminTrip(tid);
 }
 function removeBooking(bid){publish({k:'c',id:bid});sync(true);setTimeout(()=>{if(view.name==='admintrip')adminTrip(view.id)},400)}
 function addTrip(){
@@ -1431,7 +1485,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=105;
+const VER=106;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
