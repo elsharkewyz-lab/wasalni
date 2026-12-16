@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="113">
-<!-- ver 113 -->
+<meta name="app-ver" content="114">
+<!-- ver 114 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -280,7 +280,10 @@ function ensureBoth(pub){
 }
 function tripHead(t){
  const f=(t&&t.from)||'فاقوس', to=(t&&t.to)||'جامعة الزقازيق الأهلية', d=(t&&t.dir)||'out';
- return d==='both'?f+' ⇄ '+to:(d==='back'?to+' ← '+f:f+' ← '+to);
+ if(d==='both')return f+' ⇄ '+to;
+ /* one-way: arrow points at the destination as stored; only flip a back trip whose from/to are still in the default (town first) order */
+ const flip=(d==='back')&&(String(f).indexOf('جامعة')<0);
+ return flip?(to+' ← '+f):(f+' ← '+to);
 }
 function tripBuses(t){if(!t)return[]; if(!t.buses||!t.buses.length)t.buses=[{id:t.id+'-b1',drv:''}]; return t.buses}
 function bookingsOfBus(tid,bid){const t=trip(tid); const first=tripBuses(t)[0]; return (db.bookings||[]).filter(b=>b.tripId===tid&&(b.bus||(first&&first.id))===bid)}
@@ -1534,7 +1537,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=113;
+const VER=114;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1561,7 +1564,7 @@ function checkVer(){
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
- const SWV='113';
+ const SWV='114';
  try{
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     const ping=()=>{try{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({ver:SWV})}catch(e){}};
