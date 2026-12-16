@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="168">
-<!-- ver 168 -->
+<meta name="app-ver" content="169">
+<!-- ver 169 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -977,7 +977,7 @@ function driverTrip(id){
  <div class="row" style="margin-top:14px;gap:10px">
   <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900;color:var(--gold)">${ar(tripTaken(t))}</div><div class="t2">حاجز</div></div>
   <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(tripFree(t))}</div><div class="t2">فاضي</div></div>
-  <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(bk.reduce((s,b)=>s+(b.paid||t.price),0))}</div><div class="t2">ج</div></div>
+  <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(bk.reduce((s,b)=>s+(b.paid==null?t.price:b.paid),0))}</div><div class="t2">ج</div></div>
  </div>
  <h2>المحطات</h2>${stops}
  <button class="btn" onclick="toggleStart('${id}')">${t.started?'الباص متحرك — إيقاف':'بدأت الحركة'}</button>
@@ -1768,7 +1768,7 @@ function adminTrip(id){
  <div class="row" style="margin-top:14px;gap:10px">
   <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900;color:var(--gold)">${ar(tripTaken(t))}</div><div class="t2">حاجز</div></div>
   <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(tripFree(t))}</div><div class="t2">فاضي</div></div>
-  <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(bk.reduce((s,b)=>s+(b.paid||t.price),0))}</div><div class="t2">ج</div></div>
+  <div class="card" style="flex:1;text-align:center;padding:14px;margin-top:0"><div style="font-size:26px;font-weight:900">${ar(bk.reduce((s,b)=>s+(b.paid==null?t.price:b.paid),0))}</div><div class="t2">ج</div></div>
  </div>
  <h2>الباصات (${ar(tripBuses(t).length)})</h2>
  <div class="card">${tripBuses(t).map((b,i)=>`<div class="li"><div style="flex:1"><div class="t1" style="font-size:14px">باص ${ar(i+1)}${b.drv?' • '+esc(b.drv):''}</div>
@@ -1839,7 +1839,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=168;
+const VER=169;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1866,7 +1866,7 @@ function checkVer(){
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
- const SWV='168';
+ const SWV='169';
  try{
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     const ping=()=>{try{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({ver:SWV})}catch(e){}};
