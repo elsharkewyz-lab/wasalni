@@ -22,12 +22,14 @@ async function fromCache(req){
  return new Response('<h1>وصلني</h1><p>مقدرناش نفتح التطبيق من غير نت.</p>',{status:200,headers:{'Content-Type':'text/html; charset=utf-8'}});
 }
 self.addEventListener('fetch',e=>{
-  if(e.request.method!=='GET')return;
-  const u=new URL(e.request.url);
   const nav=e.request.mode==='navigate';
-  if(!nav&&u.origin!==location.origin)return;      /* other origins: straight to the network */
+  const u=new URL(e.request.url);
   e.respondWith((async()=>{
-    if(await offlineTest())return fromCache(e.request);      /* TEMP: offline test switch */
+    if(await offlineTest()){                                   /* TEMP: offline test switch */
+      if(nav)return fromCache(e.request);
+      return Response.error();
+    }
+    if(e.request.method!=='GET'||(!nav&&u.origin!==location.origin))return fetch(e.request);
     if(nav){
       const r=await withTimeout(fetch(e.request,{cache:'no-store'}),3000);
       if(r&&r.ok){const cp=r.clone();caches.open(C).then(c=>c.put('./index.html',cp));return r}
