@@ -756,7 +756,8 @@ function voteCounts(){const c={both:0,out:0,back:0},cy=cycleNow();for(const k in
 function vote(){
  if(!stuOk()){view={name:'login'};return login()}
  view={name:'vote'};
- const cy=cycleNow(),mv=(db.votes||{})[db.stu],mine=(mv&&mv.c===cy)?mv:null;
+ const cy=cycleNow(),mv=(db.votes||{})[db.stu];
+ const mine=(mv&&mv.c===cy&&mv.n&&mv.ph&&mv.st)?mv:null;
  const c=voteCounts();
  const btns=VOPTS.map(([d,lbl])=>`<button class="card row" onclick="setVote('${d}')" style="width:100%;text-align:right;font-family:inherit;cursor:pointer;border-color:${mine&&mine.d===d?'#FFC24B':'rgba(255,194,75,.28)'};background:${mine&&mine.d===d?'rgba(255,194,75,.18)':'rgba(255,255,255,.06)'}">
   <span class="t1" style="font-size:18px">${lbl}</span>
@@ -767,6 +768,9 @@ function vote(){
  <div class="small" style="margin-top:6px">الدورة الجديدة بعد <b id="vleft">${leftTxt()}</b> — والتصويت بيبدأ من الأول.</div></div>
  <div style="margin-top:16px;display:flex;flex-direction:column;gap:12px">${btns}</div>
  ${(function(){try{return ('Notification' in window)&&Notification.permission==='default'?'<button class="btn ghost" onclick="askNotify()">فعّل الإشعارات</button>':''}catch(e){return ''}})()}
+ ${!mine?`<div class="card" style="margin-top:14px;border-color:rgba(255,194,75,.35)"><div class="t1" style="font-size:16px">سجّل بياناتك الأول</div>
+ <div class="t2" style="margin-top:6px">اختار رايح ولا جاي، وبعدها اكتب اسمك ورقمك ومحطتك واضغط إنهاء.</div>
+ <button class="btn" style="margin-top:12px" onclick="vform()">سجّل بياناتك</button></div>`:''}
  ${mine?`<div class="card" style="margin-top:14px"><div class="row"><div class="t2">صوتك</div><span class="chip" onclick="vform()" style="cursor:pointer">تعديل بياناتي</span></div>
  <div class="t1" style="font-size:16px;margin-top:4px">${vlabel(mine.d)}</div>
  <div class="t2" style="margin-top:8px">${esc(mine.n||'بدون اسم')}</div>
@@ -854,7 +858,9 @@ function saveVoteInfo(){
  db.profile=Object.assign({},db.profile||{},{name:nm,phone:ph,stop:st});
  try{localStorage.setItem('wprof',JSON.stringify(db.profile))}catch(e){}
  const cy=cycleNow(), mv=(db.votes||{})[db.stu]||{};
- const rec={d:mv.d||'both',t:Date.now(),n:nm,ph:ph,st:st,c:cy};
+ let pd=window._pendD; if(!pd){try{pd=localStorage.getItem('wpend')||''}catch(e){pd=''}}
+ const rec={d:pd||mv.d||'both',t:Date.now(),n:nm,ph:ph,st:st,c:cy};
+ try{localStorage.removeItem('wpend')}catch(e){} window._pendD=null;
  db.votes=Object.assign({},db.votes); db.votes[db.stu]=rec;
  if(db.vdel){delete db.vdel[db.stu]}
  save();
@@ -879,11 +885,16 @@ function doneScreen(){
 function setVote(d){
  if(!stuOk()){view={name:'login'};return login()}
  const nm=(db.profile||{}).name||'', p=db.profile||{};
- const now=Date.now(),cy=cycleNow();
- db.votes=Object.assign({},db.votes); db.votes[db.stu]={d:d,t:now,n:nm,ph:p.phone||'',st:p.stop||'',c:cy};
+ const cy=cycleNow(), cur=(db.votes||{})[db.stu]||{};
+ // not registered yet for this cycle: keep the pick and send them through بياناتك first
+ if(!(cur.c===cy&&cur.n&&cur.ph&&cur.st)){
+  window._pendD=d; try{localStorage.setItem('wpend',d)}catch(e){}
+  vform(); return;
+ }
+ const now=Date.now();
+ db.votes=Object.assign({},db.votes); db.votes[db.stu]={d:d,t:now,n:nm||cur.n,ph:p.phone||cur.ph,st:p.stop||cur.st,c:cy};
  if(db.vdel){delete db.vdel[db.stu]}
- save(); send({k:'v',i:db.stu,d:d,t:now,n:nm,ph:p.phone||'',st:p.stop||'',c:cy}); sync(true);
- if(!p.phone||!p.stop){vform();return}
+ save(); send({k:'v',i:db.stu,d:d,t:now,n:db.votes[db.stu].n,ph:db.votes[db.stu].ph,st:db.votes[db.stu].st,c:cy}); sync(true);
  vote();
 }
 function appCounts(){
@@ -1137,7 +1148,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.setVote=setVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=51;
+const VER=52;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
