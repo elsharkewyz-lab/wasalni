@@ -297,9 +297,9 @@ async function sync(force){
   db.regs=regsAll;
   if(attMap.size){const aa=Object.assign({},db.att||{});for(const [k,x] of attMap){if(x)aa[k]=x;else delete aa[k]}db.att=aa}
   if(votes.size){const vv=Object.assign({},db.votes||{});for(const [k,x] of votes){if(!vv[k]||(x.t||0)>=(vv[k].t||0))vv[k]=x}db.votes=vv}
-  if(vdClr){db.vdel={}}
-  if(vdUnSet.size){db.vdel=Object.assign({},db.vdel||{});[...vdUnSet].forEach(i=>{delete db.vdel[i]})}
   if(vdSet.size){db.vdel=Object.assign({},db.vdel||{});for(const [k,tt] of vdSet){const cur=db.vdel[k];const curt=(cur&&cur.t)||0;if(tt>=curt)db.vdel[k]={t:tt}}}
+  if(vdUnSet.size){db.vdel=Object.assign({},db.vdel||{});[...vdUnSet].forEach(i=>{delete db.vdel[i]})}
+  if(vdClr){db.vdel={}}
   if(db.vdel&&Object.keys(db.vdel).length){
     for(const k in db.vdel){
       const tomb=(db.vdel[k]&&db.vdel[k].t)||0, vt=((db.votes||{})[k]&&db.votes[k].t)||0;
