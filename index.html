@@ -431,7 +431,7 @@ function doLogin(){
  rememberMe();
  db.usedPw=(db.usedPw||[]).concat([i]); save();
  send({k:'p',i:i});
- if(profOk())go('direction'); else {view={name:'profile'};profile()}
+ vote()
 }
 function logout(){
  if(!confirm('تسجيل الخروج؟ هتحتاج باسورد جديد من الإدارة عشان تدخل تاني.')) return;
