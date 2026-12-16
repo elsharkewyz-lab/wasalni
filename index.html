@@ -272,7 +272,7 @@ async function sync(force){
       if(d.img){db.photos=Object.assign({},db.photos);db.photos[+d.i]=d.img;try{localStorage.setItem('wph',JSON.stringify(db.photos))}catch(e){}}}
     else if(d.k==='f'&&d.i!=null)freed.add(+d.i);
     else if(d.k==='x'&&d.i!=null){del.add(+d.i);freed.add(+d.i);}
-    else if(d.k==='v'&&d.i!=null){votes.set(+d.i,{d:d.d,t:d.t||0,n:d.n||'',ph:d.ph||'',st:d.st||'',c:d.c});if(d.img){db.photos=Object.assign({},db.photos||{});db.photos[+d.i]=d.img;try{localStorage.setItem('wph',JSON.stringify(db.photos))}catch(e){}}}
+    else if(d.k==='v'&&d.i!=null){votes.set(+d.i,{d:d.d,t:d.t||0,n:d.n||'',ph:d.ph||'',st:d.st||'',c:d.c,e:d.e||0});if(d.img){db.photos=Object.assign({},db.photos||{});db.photos[+d.i]=d.img;try{localStorage.setItem('wph',JSON.stringify(db.photos))}catch(e){}}}
     else if(d.k==='a'&&d.i!=null&&d.c!=null){attMap.set(d.c+':'+d.i, d.on?{t:d.t||Date.now()}:null)}
     else if(d.k==='ph'&&d.i!=null&&d.img){db.photos=Object.assign({},db.photos||{});db.photos[+d.i]=d.img;try{localStorage.setItem('wph',JSON.stringify(db.photos))}catch(e){}}
     else if(d.k==='vd'&&d.i!=null){const k=+d.i, tt=d.t||0; if(!vdSet.has(k)||vdSet.get(k)<tt)vdSet.set(k,tt)}
@@ -902,22 +902,65 @@ function doneScreen(){
  </div>
  <button class="btn" onclick="go('home')">الرئيسية</button>`);
 }
+function EDIT_MS(){return 14*24*60*60*1000}
+function canEditNow(){const v=(db.votes||{})[db.stu]||{};return (Date.now()-(v.e||0))>=EDIT_MS()}
+function editLeftTxt(){const v=(db.votes||{})[db.stu]||{};const left=EDIT_MS()-(Date.now()-(v.e||0));
+ const d=Math.ceil(left/86400000); return d<=1?'بكرة':('بعد '+ar(d)+' يوم')}
 function myInfo(){
  if(!stuOk()){view={name:'login'};return login()}
  view={name:'myinfo'};
  const v=(db.votes||{})[db.stu]||{}, p=db.profile||{};
  const nm=v.n||p.name||'', ph=v.ph||p.phone||'';
+ const ok=canEditNow();
+ if(!ok){
+  $(brand('طالب')+`<h1 style="font-size:24px">البيانات الشخصية</h1>
+  <div class="sub">بتتغير مرة واحدة كل ١٤ يوم.</div>
+  <div class="card" style="margin-top:14px;text-align:center">
+   <div style="display:flex;justify-content:center">${ava(db.stu,(nm||'•').trim()[0],104)}</div>
+   <div class="t1" style="margin-top:10px">${esc(nm||'بدون اسم')}</div>
+   <div class="t2" style="margin-top:4px">${ph?esc(ph):'مفيش رقم'}</div>
+  </div>
+  <div class="card" style="margin-top:12px;border-color:rgba(255,194,75,.35)"><div class="small">تقدر تغيّر بياناتك وصورتك ${editLeftTxt()}.</div></div>
+  <button class="btn ghost" onclick="vote()">رجوع</button>`);
+  return;
+ }
  $(brand('طالب')+`<h1 style="font-size:24px">البيانات الشخصية</h1>
- <div class="sub">تعدّل اسمك ورقم تليفونك.</div>
+ <div class="sub">تعدّل اسمك ورقم تليفونك وصورتك — مرة كل ١٤ يوم.</div>
  <div class="card" style="margin-top:14px">
   <label>الاسم</label><input id="mi_name" value="${esc(nm)}" placeholder="اسمك">
   <label style="display:block;margin-top:10px">رقم التليفون</label>
   <input id="mi_ph" type="tel" inputmode="tel" value="${esc(ph)}" placeholder="01xxxxxxxxx">
  </div>
+ <div class="card" style="margin-top:12px;text-align:center">
+  <div style="display:flex;justify-content:center">${ava(db.stu,(nm||'•').trim()[0],104)}</div>
+  <div class="small" style="margin-top:10px">صورتك</div>
+  <label class="chip" style="cursor:pointer;text-decoration:none;display:inline-block;margin-top:8px">${((db.photos||{})[db.stu])?'غيّر الصورة':'ضيف صورة'}<input type="file" accept="image/*" onchange="pickMyPhoto(this)" style="display:none"></label>
+ </div>
  <button class="btn" onclick="saveMyInfo()">حفظ</button>
  <button class="btn ghost" onclick="vote()">رجوع</button>`);
 }
+function pickMyPhoto(inp){
+ if(!canEditNow())return alert('تقدر تغيّر صورتك '+editLeftTxt());
+ const f=inp.files&&inp.files[0]; if(!f)return;
+ const rd=new FileReader();
+ rd.onload=()=>{const im=new Image();
+  im.onload=()=>{
+   const m=Math.min(im.width,im.height);
+   const mk=(sz,q)=>{const c=document.createElement('canvas');c.width=c.height=sz;
+     c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,sz,sz);
+     return c.toDataURL('image/jpeg',q)};
+   let url=mk(96,0.4); if(url.length>2300)url=mk(72,0.32); if(url.length>2300)url=mk(56,0.26);
+   db.photos=Object.assign({},db.photos||{}); db.photos[db.stu]=url;
+   try{localStorage.setItem('wph',JSON.stringify(db.photos))}catch(e){}
+   const old=(db.votes||{})[db.stu]||{};
+   if(old.c===cycleNow()){db.votes=Object.assign({},db.votes);db.votes[db.stu]=Object.assign({},old,{e:Date.now()})}
+   save(); send({k:'ph',i:db.stu,img:url}); send({k:'v',i:db.stu,d:(db.votes[db.stu]||{}).d,t:(db.votes[db.stu]||{}).t,n:(db.votes[db.stu]||{}).n||'',ph:(db.votes[db.stu]||{}).ph||'',st:(db.votes[db.stu]||{}).st||'',c:cycleNow(),e:(db.votes[db.stu]||{}).e,img:url}); sync(true); myInfo();
+  };
+  im.src=rd.result};
+ rd.readAsDataURL(f);
+}
 function saveMyInfo(){
+ if(!canEditNow())return alert('تقدر تغيّر بياناتك '+editLeftTxt());
  const g=id=>((document.getElementById(id)||{}).value||'').trim();
  const nm=g('mi_name'), ph=g('mi_ph');
  if(!nm)return alert('اكتب اسمك');
@@ -926,8 +969,8 @@ function saveMyInfo(){
  try{localStorage.setItem('wprof',JSON.stringify(db.profile))}catch(e){}
  if(old.c===cy){
   db.votes=Object.assign({},db.votes);
-  db.votes[db.stu]=Object.assign({},old,{n:nm,ph:ph});
-  save(); send({k:'v',i:db.stu,d:db.votes[db.stu].d,t:db.votes[db.stu].t,n:nm,ph:ph,st:db.votes[db.stu].st||'',c:cy,img:(db.photos||{})[db.stu]||''}); sync(true);
+  db.votes[db.stu]=Object.assign({},old,{n:nm,ph:ph,e:Date.now()});
+  save(); send({k:'v',i:db.stu,d:db.votes[db.stu].d,t:db.votes[db.stu].t,n:nm,ph:ph,st:db.votes[db.stu].st||'',c:cy,e:db.votes[db.stu].e,img:(db.photos||{})[db.stu]||''}); sync(true);
  } else { save(); }
  alert('تم الحفظ');
  vote();
@@ -1200,7 +1243,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.setVote=setVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=69;
+const VER=71;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
