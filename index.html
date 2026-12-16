@@ -187,7 +187,7 @@ function load(){let _o=null;try{const r=localStorage.getItem(LS);if(r)_o=JSON.pa
  return {trips:[
   {id:'t1',dir:'out',from:'فاقوس',to:'جامعة الزقازيق الأهلية',time:'٣:٠٠ عصراً',price:70,driver:'محمد السواق',plate:'هايس أبيض',phone:'',stops:STOPS.slice(),started:false},
   {id:'t2',dir:'back',from:'جامعة الزقازيق الأهلية',to:'فاقوس',time:'٦:٠٠ مساءً',price:70,driver:'محمد السواق',plate:'هايس أبيض',phone:'',stops:STOPS.slice(),started:false}],
-  drivers:[{id:'d1',name:'محمد السواق',phone:'',plate:'هايس أبيض'}], votes:{}, bookings:[], cancelled:[], usedPw:[], freed:[], regs:{}, regDel:[], photos:JSON.parse(localStorage.getItem('wph')||'{}'), thumb:localStorage.getItem('wthumb')||'', outbox:[], profile:JSON.parse(localStorage.getItem('wprof')||'null'), auth:localStorage.getItem('wauth')||'', photo:localStorage.getItem('wphoto')||'', mine:localStorage.getItem('wme')||'',
+  drivers:[{id:'d1',name:'محمد السواق',phone:'',plate:'هايس أبيض'}], votes:{}, att:{}, bookings:[], cancelled:[], usedPw:[], freed:[], regs:{}, regDel:[], photos:JSON.parse(localStorage.getItem('wph')||'{}'), thumb:localStorage.getItem('wthumb')||'', outbox:[], profile:JSON.parse(localStorage.getItem('wprof')||'null'), auth:localStorage.getItem('wauth')||'', photo:localStorage.getItem('wphoto')||'', mine:localStorage.getItem('wme')||'',
  mineIds:JSON.parse(localStorage.getItem('wmids')||'[]'),
  stu:(localStorage.getItem('wstu')===null?null:Number(localStorage.getItem('wstu')))}}
 function save(){try{localStorage.setItem(LS,JSON.stringify(db))}catch(e){}}
@@ -242,7 +242,7 @@ async function sync(force){
   const evs=txt.split('\n').filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(x=>x&&x.event==='message');
   const map=new Map(), cancel=new Set(), used=new Set(), remote=new Set(), regs=new Map(), freed=new Set(), del=new Set();
   let drvList=null, tripList=null;
-  const votes=new Map();
+  const votes=new Map(), attMap=new Map();
   for(const e of evs){
     let d;try{d=JSON.parse(e.message)}catch(_){continue}
     if(!d||!d.k)continue;
@@ -254,6 +254,7 @@ async function sync(force){
     else if(d.k==='f'&&d.i!=null)freed.add(+d.i);
     else if(d.k==='x'&&d.i!=null){del.add(+d.i);freed.add(+d.i);}
     else if(d.k==='v'&&d.i!=null)votes.set(+d.i,{d:d.d,t:d.t||0,n:d.n||'',ph:d.ph||'',st:d.st||'',c:d.c});
+    else if(d.k==='a'&&d.i!=null&&d.c!=null){attMap.set(d.c+':'+d.i, d.on?{t:d.t||Date.now()}:null)}
     else if(d.k==='dr'&&Array.isArray(d.list))drvList=d.list;
     else if(d.k==='tr'&&Array.isArray(d.list))tripList=d.list;
     else if(d.k==='s'){
@@ -285,6 +286,7 @@ async function sync(force){
   db.freed=[...freedAll];
   db.regDel=[...delAll];
   db.regs=regsAll;
+  if(attMap.size){const aa=Object.assign({},db.att||{});for(const [k,x] of attMap){if(x)aa[k]=x;else delete aa[k]}db.att=aa}
   if(votes.size){const vv=Object.assign({},db.votes||{});for(const [k,x] of votes){if(!vv[k]||(x.t||0)>=(vv[k].t||0))vv[k]=x}db.votes=vv}
   if(drvList)db.drivers=drvList.map(x=>({id:x.id,name:x.name||'',phone:x.phone||'',plate:x.plate||''}));
   if(tripList&&tripList.length)db.trips=tripList.map(t=>Object.assign({},t,{stops:(t.stops&&t.stops.length)?t.stops:STOPS.slice()}));
@@ -574,16 +576,62 @@ function checkPass(role){
  } else alert('الباسوورد غلط');
 }
 function staffOut(){ db.auth=''; try{localStorage.removeItem('wauth')}catch(e){} go('home') }
+function attKey(code,cy){return cy+':'+code}
+function attOn(code,cy){return !!(db.att||{})[attKey(code,cy)]}
+function setAtt(code,on){
+ const cy=cycleNow(); db.att=Object.assign({},db.att||{});
+ if(on)db.att[attKey(code,cy)]={t:Date.now()}; else delete db.att[attKey(code,cy)];
+ save(); send({k:'a',i:code,c:cy,on:on?1:0}); sync(true);
+}
+function cycleStudents(){
+ const cy=cycleNow(),out=[];
+ for(const k in (db.votes||{})){const v=db.votes[k]||{};if(v.c!==cy)continue;out.push(Object.assign({i:+k},v))}
+ return out;
+}
+function driverStops(){
+ const sts=cycleStudents(),m=new Map();
+ sts.forEach(v=>{const s=v.st||'بدون محطة';if(!m.has(s))m.set(s,[]);m.get(s).push(v)});
+ const order=STOPS.concat([...m.keys()].filter(k=>STOPS.indexOf(k)<0));
+ return order.filter(s=>m.has(s)||s===STOPS[0]).map(s=>({name:s,list:m.get(s)||[]}));
+}
 function driver(){
  if(db.auth!=='driver'){view={name:'pass'};return askPass('driver')}
- const cards=db.trips.map(t=>{const n=bookingsOf(t.id).length;
-  return `<button class="card" onclick="driverTrip('${t.id}')" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer">
-  <div class="row"><div><div class="t1">${esc(t.from)} ← ${esc(t.to)}</div><div class="t2">${esc(t.time)}</div></div>
-  <span class="chip">${ar(n)}/${ar(14)}</span></div>
-  <div class="divider"></div><div class="row"><span class="chip ${t.started?'':'grey'}">${t.started?'متحرك':'لسه واقف'}</span>
-  <span class="t2">${dirlbl(t.dir)}</span></div></button>`}).join('');
- $(brand('السواق')+`<h1>رحلاتي</h1>${cards}<button class="btn ghost" onclick="go('home')">رجوع</button>
-`);
+ view={name:'driver'};
+ const cy=cycleNow(), sts=cycleStudents(), pres=sts.filter(v=>attOn(v.i,cy)).length;
+ const cards=driverStops().map((o,i)=>{
+  const p=o.list.filter(v=>attOn(v.i,cy)).length;
+  return `<button class="card" onclick="driverStop(${i})" style="width:100%;text-align:right;font-family:inherit;color:#fff;cursor:pointer;margin-top:10px">
+   <div class="row"><div><div class="t1">${esc(o.name)}</div>
+   <div class="t2">${ar(p)} حضر من ${ar(o.list.length)}</div></div>
+   <span class="chip ${p&&p===o.list.length?'':'grey'}">${ar(o.list.length)}</span></div></button>`}).join('');
+ $(brand('السواق')+`<h1 style="font-size:22px">الحضور</h1>
+ <div class="sub">دورة ${ar(cy+1)} — سجّل حضور الطلبة محطة محطة</div>
+ <div class="card row" style="margin-top:12px"><div><div class="t2">إجمالي حضر</div><div class="t1" style="font-size:22px">${ar(pres)} من ${ar(sts.length)}</div></div></div>
+ ${cards||'<div class="card"><div class="t2">مفيش حد سجل في الدورة دي لسه</div></div>'}
+ <button class="btn ghost" onclick="go('home')">رجوع</button>`);
+}
+function driverStop(i){
+ if(db.auth!=='driver'){view={name:'pass'};return askPass('driver')}
+ const o=(driverStops()||[])[i]; if(!o)return driver();
+ view={name:'driverstop',i:i};
+ const cy=cycleNow();
+ const rows=o.list.map(v=>{
+  const on=attOn(v.i,cy);
+  return `<div class="card" style="padding:12px 14px"><div class="row">
+   <div style="display:flex;align-items:center;gap:10px">${ava(v.i,((v.n||'•').trim()[0]),32)}
+    <div><div class="t1" style="font-size:15px">${esc(v.n||'بدون اسم')}</div>
+    <div class="t2">${v.ph?`<a href="tel:${esc(v.ph)}" style="color:#FFC24B;text-decoration:none">${esc(v.ph)}</a>`:'مفيش رقم'}</div></div></div>
+   <button class="chip" onclick="toggleAtt(${v.i})" style="font-family:inherit;cursor:pointer;border-color:${on?'#35D38F':'rgba(255,255,255,.25)'};background:${on?'rgba(53,211,143,.18)':'transparent'};color:${on?'#35D38F':'#fff'}">${on?'حضر ✓':'حضر'}</button>
+  </div></div>`}).join('');
+ $(brand('السواق')+`<h1 style="font-size:20px">${esc(o.name)}</h1>
+ <div class="sub">${ar(o.list.filter(v=>attOn(v.i,cy)).length)} حضر من ${ar(o.list.length)}</div>
+ ${rows||'<div class="card"><div class="t2">مفيش حد في المحطة دي</div></div>'}
+ <button class="btn ghost" onclick="driver()">رجوع</button>`);
+}
+function toggleAtt(code){
+ const cy=cycleNow();
+ setAtt(code,!attOn(code,cy));
+ if(view.name==='driverstop')driverStop(view.i); else driver();
 }
 function driverTrip(id){
  if(db.auth!=='driver'){view={name:'pass'};return askPass('driver')}
@@ -940,7 +988,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.setVote=setVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=38;
+const VER=39;
 function checkVer(){
  try{const last=+(sessionStorage.getItem('wzReload')||0);if(Date.now()-last<20000)return}catch(e){}
  fetch('./sw.js',{cache:'no-store'}).then(r=>r.text()).then(t=>{
