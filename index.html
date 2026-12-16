@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="138">
-<!-- ver 138 -->
+<meta name="app-ver" content="139">
+<!-- ver 139 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -90,6 +90,8 @@ const NT='https://ntfy.sh/wasalni-zizo-u4f8nb';
 const SB='https://cfggcplxpkyxfvjcgend.supabase.co';
 const SBA='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNmZ2djcGx4cGt5eGZ2amNnZW5kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MjExMTEsImV4cCI6MjExMjk5NzExMX0.uU-SQmfW0IbdNfR3fUiTMRuXFZDioBO7fkFDeaIncCo';
 let SBADMIN='';   /* kept in memory only, never stored */
+function sTok(){try{return localStorage.getItem('wsess')||''}catch(e){return ''}}
+function sTokSet(v){try{if(v)localStorage.setItem('wsess',v);else localStorage.removeItem('wsess')}catch(e){}}
 let SBDRIVER='';
 function sbH(extra){return Object.assign({'apikey':SBA,'Authorization':'Bearer '+SBA,'Content-Type':'application/json'},extra||{})}
 async function sbRpc(fn,body){const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:sbH(),body:JSON.stringify(body||{})});const t=await r.text();if(!r.ok)throw new Error(t);return t?JSON.parse(t):null}
@@ -367,7 +369,8 @@ async function syncSB(force){
    (ds.state||[]).forEach(r=>{if(r.k==='regOpen')db.regOpen=r.v;if(r.k==='cycle')db.cycle=r.v});
    if(ds.votes){const vv=Object.assign({},db.votes||{});ds.votes.forEach(v=>{vv[v.i]={d:v.d,t:v.t||0,n:v.n,ph:'',st:v.st,c:v.c}});db.votes=vv}
   } else if(db.stu!=null){
-   const my=await sbRpc('student_my',{p_code:db.stu});
+   const my=sTok()?await sbRpc('student_my',{tok:sTok()}):null;
+   if(my&&my.ok&&my.code!=null)db.stu=+my.code;
    if(my&&my.vote){db.votes=Object.assign({},db.votes||{});db.votes[db.stu]={d:my.vote.d,t:my.vote.t,n:my.vote.n,ph:my.vote.ph,st:my.vote.st,c:my.vote.c,e:my.vote.e}}
    if(my&&my.bookings&&my.bookings.length){
     const by=new Map((db.bookings||[]).map(b=>[b.id,b]));
@@ -556,15 +559,18 @@ async function publish(obj){
  try{
   if(SBADMIN&&await adminRoute(obj))return true;
   if(obj&&obj.k==='v'&&!SBADMIN){
-   const r=await sbRpc('student_register',{p_code:obj.i,p_name:obj.n||'',p_phone:obj.ph||'',p_station:obj.st||'',p_dir:obj.d||'both',p_cycle:obj.c||0});
+   const r=await sbRpc('student_register',{tok:sTok(),p_name:obj.n||'',p_phone:obj.ph||'',p_station:obj.st||'',p_dir:obj.d||'both',p_cycle:obj.c||0});
    if(r&&r.ok)return true;
    if(r&&r.why==='closed'){alert(regClosedAlert());return false}
+   if(r&&r.why==='auth'){alert('لازم تدخل بكودك تاني.');return false}
    if(r&&r.why==='already')return true;
   }
   if(obj&&obj.k==='b'&&!SBADMIN){
-   const r=await sbRpc('student_book',{p_code:obj.ri,p_trip:obj.tripId,p_bus:obj.bus||'',p_seat:obj.seat,p_name:obj.name||'',p_stop:obj.stop||'',p_paid:obj.paid||0,p_yr:obj.yr||'',p_col:obj.col||''});
+   const r=await sbRpc('student_book',{tok:sTok(),p_trip:obj.tripId,p_bus:obj.bus||'',p_seat:obj.seat,p_name:obj.name||'',p_stop:obj.stop||'',p_paid:obj.paid||0,p_yr:obj.yr||'',p_col:obj.col||''});
    if(r&&r.ok)return true;
    if(r&&r.why==='taken'){alert('الكرسي ده اتحجز. اختار كرسي تاني.');return false}
+   if(r&&(r.why==='no_trip'||r.why==='no_bus'||r.why==='bad_seat')){alert('الرحلة دي اتغيرت. اختار من الأول.');return false}
+   if(r&&r.why==='auth'){alert('لازم تدخل بكودك تاني.');return false}
   }
  }catch(e){}
  try{const r=await fetch(NT,{method:'POST',body:JSON.stringify(obj)});return !!r.ok}catch(e){return false}
@@ -692,7 +698,7 @@ function login(){
 async function doLogin(){
  const v=(document.getElementById('pw')||{}).value||'';
  let i=-1;
- try{const r=await sbRpc('student_login',{pw:v});if(r&&r.idx!=null)i=+r.idx}
+ try{const r=await sbRpc('student_login',{pw:v});if(r&&r.idx!=null){i=+r.idx;sTokSet(r.token||'')}}
  catch(e){return alert('مفيش نت دلوقتي — جرّب تاني بعد شوية')}
  if(i<0) return alert('الباسورد غلط. اتأكد من الأرقام أو كلمنا على واتساب نبعتلك واحد.');
  if((db.usedPw||[]).indexOf(i)>=0) return alert('الباسورد ده اتستخدم قبل كده. كلمنا على واتساب نبعتلك باسورد جديد.');
@@ -1821,7 +1827,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=138;
+const VER=139;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1848,7 +1854,7 @@ function checkVer(){
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
- const SWV='138';
+ const SWV='139';
  try{
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     const ping=()=>{try{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({ver:SWV})}catch(e){}};
