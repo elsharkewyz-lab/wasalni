@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="160">
-<!-- ver 160 -->
+<meta name="app-ver" content="161">
+<!-- ver 161 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -343,7 +343,7 @@ function myTotal(){return mineAll().reduce((s,b)=>s+(b.paid||(trip(b.tripId)||{}
 function totalCard(b){const n=mineAll().length;
  if(ROUND)return `<div class="card row"><span class="t2">إجمالي رايح جاي</span><span class="price">${ar(roundPrice())}<span style="font-size:12px">ج</span></span></div>`;
  return `<div class="card row"><span class="t2">سعر الرحلة</span><span class="price">${ar(myTotal())} <span style="font-size:12px">ج</span></span></div>`}
-function priceFor(t){if(t&&t.priceSet&&+t.price)return +t.price;const hasOpp=mineAll().some(b=>{const bt=trip(b.tripId);return bt&&(bt.dir||'out')!==(t.dir||'out')});return hasOpp?ONE-RT:ONE}
+function priceFor(t){if(t&&t.priceSet&&+t.price)return +t.price;return ONE}   /* every single seat is ٧٠; the round trip total is ١٣٠ */
 
 /* ---------- sync with the backend ---------- */
 let LINK='down', LINKT=0;
@@ -814,7 +814,7 @@ function myTrip(b){
   ${t.phone?`<a class="chip" href="tel:${esc(t.phone)}" style="text-decoration:none">اتصال</a>`:''}</div></div>
  <h2>هتركب مع مين؟</h2><div class="card">${(db.auth==='admin'||db.auth==='driver')?lis:(tripTaken(t)>1?`<div class="t1">معاك ${ar(tripTaken(t)-1)} راكب على الرحلة دي</div><div class="t2" style="margin-top:6px">الأسماء بتظهر للسواق والأدمن بس.</div>`:'<div class="t2">لسه محدش حجز معاك</div>')}</div>
  ${totalCard(b)}
- ${needReturn()?`<button class="btn" onclick="go('student')">${ROUND?'احجز رحلة الرجوع':'احجز رحلة الرجوع بـ '+ar(ONE-RT)+' ج'}</button>`:''}
+ ${needReturn()?`<button class="btn" onclick="go('student')">احجز رحلة الرجوع</button>`:''}
  ${pending()?'<div class="small">النت مش واصل — حجزك محفوظ على تليفونك وهيتزامن لوحده أول ما النت يرجع</div>':''}
  <button class="btn ghost" onclick="cancelMine()">إلغاء الحجز</button>
  <button class="btn ghost" onclick="go('home')">الرئيسية</button>
@@ -1839,7 +1839,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=160;
+const VER=161;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1866,7 +1866,7 @@ function checkVer(){
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
- const SWV='160';
+ const SWV='161';
  try{
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     const ping=()=>{try{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({ver:SWV})}catch(e){}};
