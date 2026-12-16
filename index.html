@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="125">
-<!-- ver 125 -->
+<meta name="app-ver" content="126">
+<!-- ver 126 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -335,10 +335,11 @@ async function sync(force,evsIn){
  if(!force && Date.now()-LASTSYNC<1500) return;
  try{
   if(pending()) await flushOutbox();
-  let evs=evsIn;
+  let evs=evsIn, fullFetch=false;
   const bootstrap=!evsIn&&!CUR;
   if(!evs){
    const since=CUR?Math.max(0,Math.floor(CUR/1000)-2):(FULLTRIED?'all':Math.floor(Date.now()/1000)-86400);
+   fullFetch=(since==='all');
    const r=await fetch(NT+'/json?poll=1&since='+since,{cache:'no-store'});
    if(r.status===429)throw new Error('429');
    const txt=await r.text();
@@ -456,7 +457,7 @@ async function sync(force,evsIn){
   const missF=[...freedAll].some(i=>!freed.has(i));
   const missR=Object.keys(regsAll).some(k=>!regs.has(+k));
   const missX=[...delAll].some(i=>!del.has(i));
-  if(!evsIn&&(missB||missU||missC||missF||missR||missX))
+  if(fullFetch&&(missB||missU||missC||missF||missR||missX))   /* only a full read can tell what is missing; a delta would republish everything */
    publish({k:'s',b:db.bookings,c:db.cancelled,u:db.usedPw,f:db.freed,x:db.regDel,r:Object.keys(regsAll).map(k=>Object.assign({i:+k},regsAll[k])),dr:db.drivers,tr:db.trips,v:Object.keys(db.votes||{}).map(k=>Object.assign({i:+k},db.votes[k])),cy:db.cycle||null});   /* never republish the registration switch: only the admin's own ro record may decide it */
   redraw();
  }catch(e){SYNC=false;linkBad()}
@@ -1617,7 +1618,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=125;
+const VER=126;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1644,7 +1645,7 @@ function checkVer(){
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
- const SWV='125';
+ const SWV='126';
  try{
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     const ping=()=>{try{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({ver:SWV})}catch(e){}};
