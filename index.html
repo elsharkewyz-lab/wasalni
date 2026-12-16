@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="وصلني">
-<meta name="app-ver" content="133">
-<!-- ver 133 -->
+<meta name="app-ver" content="134">
+<!-- ver 134 -->
 <meta property="og:title" content="وصلني — جامعة الزقازيق الأهلية">
 <meta property="og:site_name" content="وصلني">
 <meta property="og:description" content="حجز كراسي باص جامعة الزقازيق الأهلية — وصلني ترافيل">
@@ -156,7 +156,7 @@ function profile(){
   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${yb}</div></div>
  <div class="card"><label style="display:block;text-align:right;margin-bottom:10px">الكلية</label>
   <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">${cb}</div></div>
- <button class="btn" onclick="saveProfile()">يلا بينا</button>
+ <button class="btn" onclick="saveProfile()" style="position:sticky;bottom:12px">يلا بينا</button>
  <div class="small">${linkTxt()}</div>`);
 }
 function saveProfile(){
@@ -795,7 +795,8 @@ async function confirmBook(){
  addMine(id);
  db.bookings=(db.bookings||[]).concat([{id:id,tripId:t.id,bus:busId,seat:seat,seats:nSeats,name:draft.name,stop:draft.stop,paid:paid,yr:(db.profile||{}).year,col:(db.profile||{}).college,ri:db.stu}]);
  save();
- send({k:'b',id:id,tripId:t.id,bus:busId,seat:seat,seats:nSeats,name:draft.name,stop:draft.stop,paid:paid,yr:(db.profile||{}).year,col:(db.profile||{}).college,ri:db.stu});
+ const _sent=await send({k:'b',id:id,tripId:t.id,bus:busId,seat:seat,seats:nSeats,name:draft.name,stop:draft.stop,paid:paid,yr:(db.profile||{}).year,col:(db.profile||{}).college,ri:db.stu});
+ if(!_sent)alert('مفيش نت دلوقتي — حجزك محفوظ على الموبايل وهيتنشر أول ما الشبكة ترجع. مش متأكد منه لحد ساعتها.');
  recVote(ROUND?'both':(draft.dir||((t.dir||'out')==='back'?'back':'out')));
  if(ROUND&&(t.dir||'out')==='out'){
   const backT=db.trips.find(x=>(x.dir||'out')==='back'&&!mineAll().some(m=>m.tripId===x.id));
@@ -819,7 +820,7 @@ function myTrip(b){
  $(brand('رحلتك')+legCard+(t.started?`<div class="banner"><div style="font-size:13px;font-weight:900;color:var(--green)">الباص اتحرك</div>
   <div class="t1" style="margin-top:4px">السواق بدأ الحركة</div></div>`:
   `<div class="card"><div class="row"><div><div class="t2">حالة الباص</div><div class="t1">لسه في المحطة</div></div><span class="chip grey">${esc(t.time)}</span></div></div>`)+
- `<div class="card" style="text-align:center">${db.photo?`<img src="${db.photo}" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid #FFC24B;margin-bottom:6px">`:""}<div class="t2">كرسيك</div><div class="big">${ar(b.seat)}</div>
+ `<div class="card" style="text-align:center">${db.photo?`<img src="${db.photo}" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid #FFC24B;margin-bottom:6px">`:""}<div class="t2">كرسيك</div><div class="big" style="font-size:34px">${b.seat}</div>
   <div class="chip" style="margin-top:6px">${esc(t.time)} • ${esc(b.stop)}</div></div>
  <div class="card"><div class="row"><div style="display:flex;align-items:center;gap:10px">
   <div class="av" style="background:#1B4A70;color:#fff">${esc((t.driver||'م').trim()[0])}</div>
@@ -1532,7 +1533,7 @@ function adminVotes(){
      const nm=v.n||((db.regs||{})[v.i]||{}).name||'بدون اسم';
      return `<div class="li" onclick="adminPerson(${v.i})" style="cursor:pointer;opacity:.62">${ava(v.i,(nm||'•').trim()[0],40)}<div style="flex:1"><div class="t1" style="font-size:14px">${esc(nm)}</div>
      <div class="t2">${v.st?esc(v.st):'مفيش محطة'}${v.ph?' • '+esc(v.ph):''}</div></div>
-     <span class="chip" onclick="event.stopPropagation();restoreOne(${v.i})" style="cursor:pointer;border-color:rgba(53,211,143,.5);color:#7be8b4">رجّع</span></div>`}).join('')+`</div>`;
+     <span class="chip" onclick="event.stopPropagation();restoreOne(${v.i})" style="cursor:pointer;border-color:rgba(53,211,143,.5);color:#7be8b4">رجّع المحذوف</span></div>`}).join('')+`</div>`;
  })()}
  ${(function(){
    const all=Object.keys(db.votes||{}).map(k=>Object.assign({i:+k},db.votes[k])).filter(v=>v.c===cy&&!isDel(v.i)).sort((a,b)=>(b.t||0)-(a.t||0));
@@ -1541,8 +1542,8 @@ function adminVotes(){
    const shown=window._attShow?all:all.filter(v=>attOf(v.i)!=='yes');
    const yes=all.filter(v=>attOf(v.i)==='yes').length;
    const left=all.length-yes;
-   const head=`<h2 style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span>حضور الدورة دي (${ar(left)} باقي • ${ar(yes)} حضر)</span>${yes?`<span class="chip" onclick="attShow()" style="cursor:pointer">${window._attShow?'إخفاء الحضر':'رجّع ('+ar(yes)+')'}</span>`:''}</h2>`;
-   if(!shown.length)return head+`<div class="card"><div class="t2">كل اللي سجلوا اتحسبوا حاضرين. دوس «رجّع» لو عايز ترجع حد.</div></div>`;
+   const head=`<h2 style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span>حضور الدورة دي (${ar(left)} باقي • ${ar(yes)} حضر)</span>${yes?`<span class="chip" onclick="attShow()" style="cursor:pointer">${window._attShow?'إخفاء الحضر':'رجّع الحاضرين ('+ar(yes)+')'}</span>`:''}</h2>`;
+   if(!shown.length)return head+`<div class="card"><div class="t2">كل اللي سجلوا اتحسبوا حاضرين. دوس «رجّع الحاضرين» لو عايز ترجع حد.</div></div>`;
    return head+`<div class="card">`+shown.map(v=>{
      const nm=v.n||((db.regs||{})[v.i]||{}).name||'بدون اسم';
      return `<div class="li" style="cursor:default">${ava(v.i,(nm||'•').trim()[0],40)}<div style="flex:1"><div class="t1" style="font-size:14px">${esc(nm)}</div>
@@ -1767,7 +1768,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.toggleStop=toggleStop;window.chooseStop=chooseStop;window.setAtt=setAtt;window.attShow=attShow;window.newCycle=newCycle;window.attDay=attDay;window.toggleReg=toggleReg;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=133;
+const VER=134;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1794,7 +1795,7 @@ function checkVer(){
  }).catch(()=>{});
 }
 if('serviceWorker' in navigator){
- const SWV='133';
+ const SWV='134';
  try{
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
     const ping=()=>{try{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({ver:SWV})}catch(e){}};
