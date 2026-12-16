@@ -261,7 +261,7 @@ async function sync(force){
   const evs=txt.split('\n').filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(x=>x&&x.event==='message');
   const map=new Map(), cancel=new Set(), used=new Set(), remote=new Set(), regs=new Map(), freed=new Set(), del=new Set();
   let drvList=null, tripList=null;
-  const votes=new Map(), attMap=new Map(), vdSet=new Map(), vdUnSet=new Map(); let vdClrT=0;
+  const votes=new Map(), attMap=new Map(), vdSet=new Map(), vdUnSet=new Set(), vdPurge=new Set(); let vdClr=false;
   for(const e of evs){
     let d;try{d=JSON.parse(e.message)}catch(_){continue}
     if(!d||!d.k)continue;
@@ -278,6 +278,7 @@ async function sync(force){
     else if(d.k==='vd'&&d.i!=null){const k=+d.i, tt=d.t||0; if(!vdSet.has(k)||vdSet.get(k)<tt)vdSet.set(k,tt)}
     else if(d.k==='vun'&&d.i!=null){const k=+d.i, tt=d.t||0; if(!vdUnSet.has(k)||vdUnSet.get(k)<tt)vdUnSet.set(k,tt)}
     else if(d.k==='vclr'){vdClrT=Math.max(vdClrT, d.t||0)}
+    else if(d.k==='vpurge'&&Array.isArray(d.l)){d.l.forEach(i=>vdPurge.add(+i))}
     else if(d.k==='dr'&&Array.isArray(d.list))drvList=d.list;
     else if(d.k==='tr'&&Array.isArray(d.list))tripList=d.list;
     else if(d.k==='s'){
@@ -319,6 +320,7 @@ async function sync(force){
       else {for(const kk in db.vdel){if((((db.vdel[kk]||{}).t)||0)<=tt)delete db.vdel[kk]}}
     }
   }
+  if(vdPurge.size){const vv=Object.assign({},db.votes||{});[...vdPurge].forEach(i=>{delete vv[i]});db.votes=vv}
   (function(){const cy=cycleNow(),vv=Object.assign({},db.votes||{});let ch=false;
     for(const k in vv){if((vv[k]||{}).c<cy-1){delete vv[k];ch=true}}
     if(ch){db.votes=vv;const vd=Object.assign({},db.vdel||{});for(const k in vd){if(!vv[k])delete vd[k]}db.vdel=vd}
@@ -797,8 +799,13 @@ function vote(){
  ${mine?`<div class="divider"></div><div class="small" style="color:#7be8b4">سجلت في الدورة دي: ${vlabel(mine.d)} — والتسجيل بيفتح تاني مع الدورة الجديدة.</div>`:''}</div>
  <div style="margin-top:16px;display:flex;flex-direction:column;gap:12px">${btns}</div>
  ${(function(){try{return ('Notification' in window)&&Notification.permission==='default'?'<button class="btn ghost" onclick="askNotify()">فعّل الإشعارات</button>':''}catch(e){return ''}})()}
- <button class="btn ghost" onclick="myInfo()">البيانات الشخصية</button>
- <button class="btn ghost" onclick="go('home')">رجوع</button>`);
+ <button class="btn ghost" onclick="go('home')">رجوع</button>
+ <div style="text-align:center;margin-top:16px">
+  <div onclick="myInfo()" style="width:74px;height:74px;border-radius:50%;margin:0 auto;cursor:pointer;border:2px solid #FFC24B;background:rgba(255,194,75,.14);display:flex;align-items:center;justify-content:center;overflow:hidden">
+   ${ava(db.stu,(((db.votes||{})[db.stu]||{}).n||'•').trim()[0],70)}
+  </div>
+  <div class="small" style="margin-top:8px">البيانات الشخصية</div>
+ </div>`);
  if(window._vT)clearInterval(window._vT);
  const cy0=cy;
  window._vT=setInterval(()=>{const el=document.getElementById('vleft');if(!el||view.name!=='vote'){clearInterval(window._vT);return}
@@ -1080,17 +1087,20 @@ function adminVotes(){
      <div class="t2">${v.st?esc(v.st):'مفيش محطة'}${v.ph?' • '+esc(v.ph):''}</div></div>
      <span class="chip" onclick="event.stopPropagation();restoreOne(${v.i})" style="cursor:pointer;border-color:rgba(53,211,143,.5);color:#7be8b4">رجّع</span></div>`}).join('')+`</div>`;
  })()}
- <button class="btn ghost" onclick="restoreAll()" style="color:#FFC24B">رجّع كل المحذوفين</button>
+ <button class="btn ghost" onclick="purgeAll()" style="color:#ff9d9d">حذف كل المحذوفين</button>
  <button class="btn ghost" onclick="go('admin')">رجوع</button>`);
 }
 function restoreOne(i){
  if(db.auth!=='admin')return;
  db.vdel=Object.assign({},db.vdel||{}); delete db.vdel[i]; save(); send({k:'vun',i:+i,t:Date.now()}); sync(true); adminVotes();
 }
-function restoreAll(){
+function purgeAll(){
  if(db.auth!=='admin')return;
- if(!confirm('ترجّع كل الناس اللي اتحذفت؟'))return;
- db.vdel={}; save(); send({k:'vclr',t:Date.now()}); sync(true); adminVotes();
+ const codes=Object.keys(db.votes||{}).filter(k=>isDel(+k)).map(Number);
+ if(!codes.length)return alert('مفيش محذوفين');
+ if(!confirm('تحذف '+ar(codes.length)+' نهائي؟'))return;
+ db.votes=Object.assign({},db.votes); codes.forEach(c=>{delete db.votes[c]});
+ save(); send({k:'vpurge',l:codes}); sync(true); adminVotes();
 }
 
 function stuKey(b){return (b.ri!=null&&b.ri!=='')?('i'+b.ri):('n'+(b.name||'?'))}
@@ -1251,7 +1261,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.setVote=setVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=72;
+const VER=73;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
