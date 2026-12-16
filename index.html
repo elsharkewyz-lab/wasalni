@@ -197,7 +197,7 @@ function load(){let _o=null;try{const r=localStorage.getItem(LS);if(r)_o=JSON.pa
  return {trips:[
   {id:'t1',dir:'out',from:'فاقوس',to:'جامعة الزقازيق الأهلية',time:'٣:٠٠ عصراً',price:70,driver:'محمد السواق',plate:'هايس أبيض',phone:'',stops:STOPS.slice(),started:false},
   {id:'t2',dir:'back',from:'جامعة الزقازيق الأهلية',to:'فاقوس',time:'٦:٠٠ مساءً',price:70,driver:'محمد السواق',plate:'هايس أبيض',phone:'',stops:STOPS.slice(),started:false}],
-  drivers:[{id:'d1',name:'محمد السواق',phone:'',plate:'هايس أبيض'}], votes:{}, att:{}, bookings:[], cancelled:[], usedPw:[], freed:[], regs:{}, regDel:[], photos:JSON.parse(localStorage.getItem('wph')||'{}'), thumb:localStorage.getItem('wthumb')||'', outbox:[], profile:JSON.parse(localStorage.getItem('wprof')||'null'), auth:localStorage.getItem('wauth')||'', photo:localStorage.getItem('wphoto')||'', mine:localStorage.getItem('wme')||'',
+  drivers:[{id:'d1',name:'محمد السواق',phone:'',plate:'هايس أبيض'}], votes:{}, att:{}, vdel:{}, bookings:[], cancelled:[], usedPw:[], freed:[], regs:{}, regDel:[], photos:JSON.parse(localStorage.getItem('wph')||'{}'), thumb:localStorage.getItem('wthumb')||'', outbox:[], profile:JSON.parse(localStorage.getItem('wprof')||'null'), auth:localStorage.getItem('wauth')||'', photo:localStorage.getItem('wphoto')||'', mine:localStorage.getItem('wme')||'',
  mineIds:JSON.parse(localStorage.getItem('wmids')||'[]'),
  stu:(localStorage.getItem('wstu')===null?null:Number(localStorage.getItem('wstu')))}}
 function save(){try{localStorage.setItem(LS,JSON.stringify(db))}catch(e){}}
@@ -298,9 +298,10 @@ async function sync(force){
   db.freed=[...freedAll];
   db.regDel=[...delAll];
   db.regs=regsAll;
-  if(vdSet.size){const vv=Object.assign({},db.votes||{});[...vdSet].forEach(i=>{delete vv[i]});db.votes=vv}
   if(attMap.size){const aa=Object.assign({},db.att||{});for(const [k,x] of attMap){if(x)aa[k]=x;else delete aa[k]}db.att=aa}
   if(votes.size){const vv=Object.assign({},db.votes||{});for(const [k,x] of votes){if(!vv[k]||(x.t||0)>=(vv[k].t||0))vv[k]=x}db.votes=vv}
+  if(vdSet.size){db.vdel=Object.assign({},db.vdel||{});[...vdSet].forEach(i=>{db.vdel[i]=1})}
+  if(db.vdel&&Object.keys(db.vdel).length){const vv=Object.assign({},db.votes||{});for(const k in db.vdel){delete vv[k]}db.votes=vv}
   if(drvList)db.drivers=drvList.map(x=>({id:x.id,name:x.name||'',phone:x.phone||'',plate:x.plate||''}));
   if(tripList&&tripList.length)db.trips=tripList.map(t=>Object.assign({},t,{stops:(t.stops&&t.stops.length)?t.stops:STOPS.slice()}));
   SYNC=true; LASTSYNC=Date.now(); save();
@@ -431,7 +432,7 @@ function doLogin(){
  rememberMe();
  db.usedPw=(db.usedPw||[]).concat([i]); save();
  send({k:'p',i:i});
- vote()
+ if(profOk())go('direction'); else {view={name:'profile'};profile()}
 }
 function logout(){
  if(!confirm('تسجيل الخروج؟ هتحتاج باسورد جديد من الإدارة عشان تدخل تاني.')) return;
@@ -822,8 +823,12 @@ function delVote(code){
  if(db.auth!=='admin')return;
  const v=(db.votes||{})[code]||{};
  if(!confirm('تحذف '+(v.n||'الشخص ده')+' من التسجيل؟'))return;
- db.votes=Object.assign({},db.votes); delete db.votes[code]; save();
- send({k:'vd',i:code,c:cycleNow()}); sync(true); adminVotes();
+ db.votes=Object.assign({},db.votes); delete db.votes[code];
+ db.vdel=Object.assign({},db.vdel||{}); db.vdel[code]=1;
+ db.photos=Object.assign({},db.photos||{}); delete db.photos[code];
+ save();
+ send({k:'vd',i:code,c:cycleNow()}); sync(true);
+ if(view.name==='adminperson')adminVotes(); else adminVotes();
 }
 function saveVoteInfo(){
  if(!stuOk()){view={name:'login'};return login()}
@@ -870,6 +875,30 @@ function appCounts(){
  const c=voteCounts();
  return {used:used,all:all,cyc:c.both+c.out+c.back};
 }
+function adminPerson(code){
+ if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
+ const v=(db.votes||{})[code]; if(!v)return adminVotes();
+ view={name:'adminperson',code:code};
+ const cy=cycleNow(), on=attOn(code,cy), ph=v.ph||'', st=v.st||'';
+ $(brand('الأدمن')+`<div style="text-align:center;margin-top:10px">${ava(code,(v.n||'•').trim()[0],96)}</div>
+ <h1 style="text-align:center;font-size:24px;margin-top:10px">${esc(v.n||'بدون اسم')}</h1>
+ <div class="sub" style="text-align:center">${vlabel(v.d||'both')} • دورة ${ar((v.c||0)+1)}</div>
+ <div class="card" style="margin-top:14px">
+  <div class="row"><span class="t2">التليفون</span><span class="t1">${ph?`<a href="tel:${esc(ph)}" style="color:#FFC24B;text-decoration:none">${esc(ph)}</a>`:'—'}</span></div>
+  <div class="row" style="margin-top:10px"><span class="t2">المحطة</span><span class="t1">${st?esc(st):'—'}</span></div>
+  <div class="row" style="margin-top:10px"><span class="t2">الحضور</span><span class="chip" style="border-color:${on?'#35D38F':'rgba(255,255,255,.25)'};color:${on?'#35D38F':'#fff'}">${on?'حضر':'لسه'}</span></div>
+ </div>
+ <button class="btn" onclick="setAtt(${code},${on?'false':'true'});adminPerson(${code})">${on?'إلغاء الحضور':'علّمه حضر'}</button>
+ <button class="btn ghost" onclick="delPhoto(${code})" style="color:#ff9d9d">احذف الصورة</button>
+ <button class="btn ghost" onclick="delVote(${code})" style="color:#ff9d9d">احذف الشخص من التسجيل</button>
+ <button class="btn ghost" onclick="adminVotes()">رجوع</button>`);
+}
+function delPhoto(code){
+ if(db.auth!=='admin')return;
+ db.photos=Object.assign({},db.photos||{}); delete db.photos[code];
+ try{localStorage.setItem('wph',JSON.stringify(db.photos))}catch(e){}
+ save(); send({k:'ph',i:code,img:''}); sync(true); adminPerson(code);
+}
 function adminVotes(){
  if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
  view={name:'adminvotes'};
@@ -879,10 +908,10 @@ function adminVotes(){
  const sec=(d,lbl)=>`<h2>${lbl} (${ar(c[d])})</h2>`+(byDir(d).length?`<div class="card">`+byDir(d).map(v=>{
    const nm=v.n||((db.regs||{})[v.i]||{}).name||'بدون اسم';
    const ph=v.ph||'', st=v.st||'';
-   return `<div class="li">${ava(v.i,(nm||'•').trim()[0],40)}<div style="flex:1"><div class="t1" style="font-size:14px">${esc(nm)}</div>
+   return `<div class="li" onclick="adminPerson(${v.i})" style="cursor:pointer">${ava(v.i,(nm||'•').trim()[0],40)}<div style="flex:1"><div class="t1" style="font-size:14px">${esc(nm)}</div>
    <div class="t2">${st?esc(st):'مفيش محطة'}</div>
    ${ph?`<div class="t2"><a href="tel:${esc(ph)}" style="color:#FFC24B;text-decoration:none">${esc(ph)}</a></div>`:'<div class="t2">مفيش رقم</div>'}</div>
-   <span class="chip" onclick="delVote(${v.i})" style="cursor:pointer;border-color:rgba(255,120,120,.5);color:#ff9d9d">حذف</span></div>`}).join('')+`</div>`:'<div class="card"><div class="t2">مفيش أصوات</div></div>');
+   <span class="chip" onclick="event.stopPropagation();delVote(${v.i})" style="cursor:pointer;border-color:rgba(255,120,120,.5);color:#ff9d9d">حذف</span></div>`}).join('')+`</div>`:'<div class="card"><div class="t2">مفيش أصوات</div></div>');
  $(brand('الأدمن')+`<h1 style="font-size:22px">التصويت</h1>
  <div class="sub">دورة ${ar(cy+1)} — ${ar(c.both+c.out+c.back)} صوت، وبتتغير كل ٢٠ ساعة</div>
  ${sec('both','رايح و جاي')}${sec('out','رايح فقط')}${sec('back','جاي فقط')}
@@ -1040,7 +1069,7 @@ window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
 window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.setVote=setVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=44;
+const VER=45;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1068,7 +1097,7 @@ if('serviceWorker' in navigator){
 sync(true);
 setInterval(()=>{sync(false)},5000);
 window.addEventListener('online',()=>sync(true));
-setInterval(()=>{const v=view.name;if(v==='driver'||v==='admin'||v==='drivertrip'||v==='admintrip')redraw()},30000);
+setInterval(()=>{const v=view.name;if(v==='driver'||v==='admin'||v==='drivertrip'||v==='admintrip'||v==='driverstop')redraw()},30000);
 setTimeout(reReg,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync(true)});
 const _q=new URLSearchParams(location.search);
