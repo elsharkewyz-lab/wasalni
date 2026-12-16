@@ -304,7 +304,6 @@ async function sync(force){
   db.regs=regsAll;
   if(attMap.size){const aa=Object.assign({},db.att||{});for(const [k,x] of attMap){if(x)aa[k]=x;else delete aa[k]}db.att=aa}
   if(votes.size){const vv=Object.assign({},db.votes||{});for(const [k,x] of votes){if(!vv[k]||(x.t||0)>=(vv[k].t||0))vv[k]=x}db.votes=vv}
-  if(vdClr){db.vdel={}}
   {
     const ops=[];
     for(const [k,tt] of vdSet)ops.push([tt,'d',k]);
