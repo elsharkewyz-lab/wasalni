@@ -347,7 +347,7 @@ function home(){
  <div style="font-size:40px;font-weight:900;margin-top:16px">وصلني</div>
  <div class="bsub" style="font-size:15px;margin-top:6px">WASALNI TRAVEL</div>
  <div class="sub" style="margin-top:10px">رحلات جامعة الزقازيق الأهلية</div>
- <div class="small" style="opacity:.45;margin-top:6px">نسخة ٢٥</div>
+ <div class="small" style="opacity:.45;margin-top:6px">نسخة ٢٦</div>
  <div style="margin-top:34px;display:flex;flex-direction:column;gap:12px">
  <button class="card row" onclick="go('direction')" style="cursor:pointer;text-align:right;width:100%;font-family:inherit;color:#fff">
  <span style="font-size:18px;font-weight:900">طالب</span><span class="chip">احجز كرسيك</span></button>
@@ -410,6 +410,13 @@ function student(){
  if(!stuOk()){view={name:'login'};return login()}
  if(!profOk()){view={name:'profile'};return profile()}
  if(!draft.dir){view={name:'direction'};return direction()}
+ if(ROUND){
+  const have0=mineAll();
+  const outT=db.trips.find(t=>(t.dir||'out')==='out'&&!have0.some(b=>b.tripId===t.id));
+  const backT=db.trips.find(t=>(t.dir||'out')==='back'&&!have0.some(b=>b.tripId===t.id));
+  if(!outT&&!backT){view={name:'mytrip'};return myTrip(mineBooking())}
+  return seats((outT||backT).id);
+ }
  const need=draft.dir==='both'?2:1;
  if(mineAll().length>=need){view={name:'mytrip'};return myTrip(mineBooking())}
  const have=mineAll().map(b=>b.tripId);
@@ -456,6 +463,7 @@ function render(){
  <select id="st" onchange="draft.stop=this.value"><option value="">اختار المحطة</option>
  ${t.stops.map(s=>`<option ${draft.stop===s?'selected':''}>${esc(s)}</option>`).join('')}</select></div>
  <div class="card row"><span class="t2">${ROUND?(mineAll().length?'الرحلة التانية':'سعر رايح جاي'):'سعر الكرسي'}</span><span class="price">${ROUND?(mineAll().length?'ضمن الـ'+ar(BOTH):ar(BOTH)):ar(priceFor(t))}<span style="font-size:12px">ج</span></span></div>
+ ${ROUND?(mineAll().length?'<div class="small" style="color:#FFC24B">دي رحلة الرجوع — ضمن الـ'+ar(BOTH)+' ج</div>':''):''}
  <button class="btn" onclick="confirmBook()">${draft.seat?('أكّد كرسي '+ar(draft.seat)):'اختار كرسي الأول'}</button>
  <button class="btn ghost" onclick="go('student')">رجوع</button>
  <div class="small">${SYNC?'متزامن • بيتحدث لوحده':'بيتم الاتصال…'}</div>`);
@@ -481,6 +489,10 @@ async function confirmBook(){
  db.bookings=(db.bookings||[]).concat([{id:id,tripId:t.id,seat:draft.seat,name:draft.name,stop:draft.stop,paid:paid,yr:(db.profile||{}).year,col:(db.profile||{}).college,ri:db.stu}]);
  save();
  send({k:'b',id:id,tripId:t.id,seat:draft.seat,name:draft.name,stop:draft.stop,paid:paid,yr:(db.profile||{}).year,col:(db.profile||{}).college,ri:db.stu});
+ if(ROUND&&(t.dir||'out')==='out'){
+  const backT=db.trips.find(x=>(x.dir||'out')==='back'&&!mineAll().some(m=>m.tripId===x.id));
+  if(backT){await sync(true);return seats(backT.id)}
+ }
  view={name:'mytrip'};
  const b=mineBooking();
  if(b)myTrip(b); else {alert('حصلت مشكلة، جرب تاني');go('student')}
