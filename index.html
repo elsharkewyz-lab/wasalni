@@ -423,8 +423,6 @@ function home(){
 }
 function enterStudent(){
  if(!stuOk()){view={name:'login'};return login()}
- const mv=(db.votes||{})[db.stu]||{};
- if(!(mv.n&&mv.ph&&mv.st)){return vform()}
  vote();
 }
 function direction(){
@@ -477,8 +475,7 @@ function doLogin(){
  rememberMe();
  db.usedPw=(db.usedPw||[]).concat([i]); save();
  send({k:'p',i:i});
- const cy=cycleNow(), mv=(db.votes||{})[db.stu]||{};
- if(!(mv.n&&mv.ph&&mv.st)){vform()} else {vote()}
+ vote();
 }
 function logout(){
  if(!confirm('تسجيل الخروج؟ هتحتاج باسورد جديد من الإدارة عشان تدخل تاني.')) return;
@@ -792,13 +789,16 @@ function vote(){
  if(!stuOk()){view={name:'login'};return login()}
  view={name:'vote'};
  const cy=cycleNow(),mv=(db.votes||{})[db.stu];
- const mine=(mv&&mv.c===cy&&mv.n&&mv.ph&&mv.st)?mv:null;
+ const mine=(mv&&mv.c===cy&&!isDel(db.stu))?mv:null;
+ let _pd=window._pendD; if(!_pd){try{_pd=localStorage.getItem('wpend')||''}catch(e){_pd=''}}
+ const selD=_pd||(mine?mine.d:'');
  const c=voteCounts();
- const btns=VOPTS.map(([d,lbl])=>`<button class="card row" onclick="setVote('${d}')" style="width:100%;text-align:right;font-family:inherit;cursor:pointer;border-color:${mine&&mine.d===d?'#FFC24B':'rgba(255,194,75,.28)'};background:${mine&&mine.d===d?'rgba(255,194,75,.18)':'rgba(255,255,255,.06)'}">
+ const btns=VOPTS.map(([d,lbl])=>`<button class="card row" onclick="selVote('${d}')" style="width:100%;text-align:right;font-family:inherit;cursor:pointer;border-color:${selD===d?'#FFC24B':'rgba(255,194,75,.28)'};background:${selD===d?'rgba(255,194,75,.18)':'rgba(255,255,255,.06)'}">
   <span class="t1" style="font-size:18px">${lbl}</span>
   <span class="chip">${ar(c[d])} صوت</span></button>`).join('');
  $(brand('طالب')+`<h1 style="font-size:26px">رايح ولا جاي؟</h1>
  <div style="margin-top:16px;display:flex;flex-direction:column;gap:12px">${btns}</div>
+ <button class="btn" onclick="confirmVote()" style="margin-top:16px">تم</button>
  <button class="btn ghost" onclick="go('home')">رجوع</button>
  <div style="display:flex;justify-content:flex-start;margin-top:16px">
   <div onclick="myInfo()" title="البيانات الشخصية" style="width:62px;height:62px;border-radius:50%;cursor:pointer;border:2px solid #FFC24B;background:#0d1b2a;box-shadow:0 6px 18px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;overflow:hidden">
@@ -819,28 +819,6 @@ function recVote(d){
  db.votes=Object.assign({},db.votes); db.votes[db.stu]={d:d,t:now,n:nm,c:cy};
  save(); send({k:'v',i:db.stu,d:d,t:now,n:nm,c:cy});
 }
-function vform(){
- if(!stuOk()){view={name:'login'};return login()}
- view={name:'vform'};
- const mv=(db.votes||{})[db.stu]||{}, p=db.profile||{};
- const cur='';
- let _pd=window._pendD; if(!_pd){try{_pd=localStorage.getItem('wpend')||''}catch(e){_pd=''}}
- _pd=_pd||mv.d||'both';
- $(brand('طالب')+`<h1 style="font-size:24px">بياناتك</h1>
- <div class="sub">الاسم ورقم التليفون والمحطة بس.</div>
- <div class="card" style="margin-top:12px;border-color:rgba(255,194,75,.35)"><div class="row"><span class="t2">رحلتك</span><span class="t1" style="color:#FFC24B">${vlabel(_pd)}</span></div></div>
- <div class="card" style="margin-top:14px">
-  <label>الاسم</label><input id="vf_name" value="${esc(mv.n||p.name||'')}" placeholder="اسمك">
-  <label style="display:block;margin-top:10px">رقم التليفون</label>
-  <input id="vf_ph" type="tel" inputmode="tel" value="${esc(mv.ph||p.phone||'')}" placeholder="01xxxxxxxxx">
-  <label style="display:block;margin-top:10px">المحطة</label>
-  <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
-   ${STOPS.map(x=>`<div class="stoptap" onclick="pickStop(this)" data-st="${esc(x)}" style="cursor:pointer;border:1px solid ${cur===x?'#FFC24B':'rgba(255,194,75,.25)'};background:${cur===x?'rgba(255,194,75,.18)':'rgba(255,255,255,.05)'};border-radius:14px;padding:11px 13px"><span class="t1" style="font-size:15px">${esc(x)}</span></div>`).join('')}
-  </div>
- </div>
- <button class="btn" onclick="saveVoteInfo()">تم</button>
- <button class="btn ghost" onclick="vote()">رجوع</button>`);
-}
 function pickPhoto(inp){
  const f=(inp.files||[])[0]; if(!f)return;
  const r=new FileReader();
@@ -860,7 +838,7 @@ function pickPhoto(inp){
    if(url.length>2300)url=make(40,0.24);
    db.photos=Object.assign({},db.photos||{}); db.photos[db.stu]=url;
    try{localStorage.setItem('wph',JSON.stringify(db.photos))}catch(e){}
-   save(); send({k:'ph',i:db.stu,img:url}); sync(true); vform();
+   save(); send({k:'ph',i:db.stu,img:url}); sync(true); myInfo();
   };
   im.src=r.result;
  };
@@ -879,30 +857,6 @@ function delVote(code){
  send({k:'vd',i:code,t:Date.now()}); sync(true);
  if(view.name==='adminperson')adminVotes(); else adminVotes();
 }
-function pickStop(el){
- const wrap=el.parentNode;
- [...wrap.children].forEach(c=>{c.style.border='1px solid rgba(255,194,75,.25)';c.style.background='rgba(255,255,255,.05)'});
- el.style.border='1px solid #FFC24B'; el.style.background='rgba(255,194,75,.18)';
- window._st=el.getAttribute('data-st');
-}
-function saveVoteInfo(){
- if(!stuOk()){view={name:'login'};return login()}
- const g=id=>((document.getElementById(id)||{}).value||'').trim();
- const nm=g('vf_name'), ph=g('vf_ph'), st=window._st||'';
- if(!nm)return alert('اكتب اسمك');
- if(!ph)return alert('اكتب رقم التليفون');
- if(!st)return alert('اختار محطتك من القايمة');
- db.profile=Object.assign({},db.profile||{},{name:nm,phone:ph,stop:st});
- try{localStorage.setItem('wprof',JSON.stringify(db.profile))}catch(e){}
- const cy=cycleNow(), mv=(db.votes||{})[db.stu]||{};
- let pd=window._pendD; if(!pd){try{pd=localStorage.getItem('wpend')||''}catch(e){pd=''}}
- const rec={d:pd||mv.d||'both',t:Date.now(),n:nm,ph:ph,st:st,c:cy};
- try{localStorage.removeItem('wpend')}catch(e){} window._pendD=null;
- db.votes=Object.assign({},db.votes); db.votes[db.stu]=rec;
- if(db.vdel){delete db.vdel[db.stu]}
- save();
- send({k:'v',i:db.stu,d:rec.d,t:rec.t,n:nm,ph:ph,st:st,c:cy,img:(db.photos||{})[db.stu]||''}); sync(true); doneScreen();
-}
 function doneScreen(){
  if(!stuOk()){view={name:'login'};return login()}
  view={name:'done'};
@@ -911,11 +865,10 @@ function doneScreen(){
  <div style="width:88px;height:88px;border-radius:50%;background:rgba(53,211,143,.14);border:2px solid #35D38F;display:flex;align-items:center;justify-content:center;font-size:46px;margin:0 auto;color:#35D38F">✓</div>
  <h1 style="margin-top:16px;font-size:26px">تم التسجيل بنجاح</h1>
  <div class="sub">${vlabel(mv.d||'both')}</div></div>
- <div class="card" style="margin-top:18px">
-  <div class="row"><span class="t2">الاسم</span><span class="t1">${esc(mv.n||'')}</span></div>
-  <div class="row" style="margin-top:10px"><span class="t2">التليفون</span><span class="t1">${esc(mv.ph||'')}</span></div>
-  <div class="row" style="margin-top:10px"><span class="t2">المحطة</span><span class="t1">${esc(mv.st||'')}</span></div>
- </div>
+ ${(mv.n||mv.ph)?`<div class="card" style="margin-top:18px">
+  ${mv.n?`<div class="row"><span class="t2">الاسم</span><span class="t1">${esc(mv.n)}</span></div>`:''}
+  ${mv.ph?`<div class="row" style="margin-top:10px"><span class="t2">التليفون</span><span class="t1">${esc(mv.ph)}</span></div>`:''}
+ </div>`:''}
  <button class="btn" onclick="go('home')">الرئيسية</button>`);
 }
 function EDIT_MS(){return 14*24*60*60*1000}
@@ -991,19 +944,38 @@ function saveMyInfo(){
  alert('تم الحفظ');
  vote();
 }
-function setVote(d){
+function selVote(d){
  if(!stuOk()){view={name:'login'};return login()}
  const cy=cycleNow(), cur=(db.votes||{})[db.stu]||{};
- if(cur.c===cy&&cur.n&&cur.ph&&cur.st){
+ if(cur.c===cy&&!isDel(db.stu)){
   alert('انت سجلت خلاص في الدورة دي.\nتقدر تسجل تاني بعد '+leftTxt()+' لما الدورة الجديدة تبدأ.');
   return;
  }
  window._pendD=d; try{localStorage.setItem('wpend',d)}catch(e){}
- vform();
+ vote();
+}
+function confirmVote(){
+ if(!stuOk()){view={name:'login'};return login()}
+ const cy=cycleNow(), cur=(db.votes||{})[db.stu]||{};
+ if(cur.c===cy&&!isDel(db.stu)){
+  alert('انت سجلت خلاص في الدورة دي.\nتقدر تسجل تاني بعد '+leftTxt()+' لما الدورة الجديدة تبدأ.');
+  return;
+ }
+ let pd=window._pendD; if(!pd){try{pd=localStorage.getItem('wpend')||''}catch(e){pd=''}}
+ if(!pd)pd=(cur.d||'');
+ if(!pd){alert('اختار رحلتك الأول');return}
+ const rec={d:pd,t:Date.now(),n:((db.profile||{}).name||''),ph:((db.profile||{}).phone||''),st:'',c:cy};
+ db.votes=Object.assign({},db.votes||{}); db.votes[db.stu]=rec;
+ if(db.vdel)delete db.vdel[db.stu];
+ const img=(db.photos||{})[db.stu]||'';
+ save();
+ send({k:'v',i:db.stu,d:rec.d,t:rec.t,n:rec.n,ph:rec.ph,st:'',c:cy,img:img});
+ try{localStorage.removeItem('wpend')}catch(e){} window._pendD=null;
+ sync(true); doneScreen();
 }
 function appCounts(){
  const used=(db.usedPw||[]).length;
- let all=0; for(const k in (db.votes||{})){const v=db.votes[k]||{};if(v.ph&&v.n&&v.c===cycleNow())all++}
+ let all=0; for(const k in (db.votes||{})){const v=db.votes[k]||{};if(v.c===cycleNow()&&!isDel(+k))all++}
  const c=voteCounts();
  return {used:used,all:all,cyc:c.both+c.out+c.back};
 }
@@ -1124,7 +1096,7 @@ function adminStats(){
  if(db.auth!=='admin'){view={name:'pass'};return askPass('admin')}
  const all=statsData();
  const rt=all.filter(o=>o.out&&o.back), on=all.filter(o=>o.out&&!o.back), bk=all.filter(o=>o.back&&!o.out);
- const nreg=Object.keys(db.votes||{}).filter(k=>{const v=db.votes[k]||{};return v.n&&v.ph&&v.st&&!isDel(+k)&&v.c===cycleNow()}).length;
+ const nreg=Object.keys(db.votes||{}).filter(k=>{const v=db.votes[k]||{};return !isDel(+k)&&v.c===cycleNow()}).length;
  const sec=(title,arr,empty)=>`<h2>${title} (${ar(arr.length)})</h2>`+(arr.length?arr.map(statRow).join(''):`<div class="card"><div class="t2">${empty}</div></div>`);
  $(brand('الأدمن')+`<h1>الإحصائيات</h1>
  <div class="row" style="gap:10px">
@@ -1182,7 +1154,7 @@ function adminRegs(){
  view={name:'adminregs'};
  const cy=cycleNow();
  const regs=Object.keys(db.votes||{}).map(k=>Object.assign({i:+k},db.votes[k]))
-  .filter(v=>v.n&&v.ph&&v.st&&!isDel(v.i)&&v.c===cy)
+  .filter(v=>!isDel(v.i)&&v.c===cy)
   .sort((a,b)=>(b.t||0)-(a.t||0));
  const cur=regs.filter(v=>v.c===cy).length;
  const rows=regs.length?regs.map(v=>`<div class="li" onclick="adminPerson(${v.i})" style="cursor:pointer">${ava(v.i,(v.n||'•').trim()[0],40)}
@@ -1260,9 +1232,9 @@ function go(v){
 window.go=go;window.pick=pick;window.confirmBook=confirmBook;window.seats=seats;
 window.myTrip=myTrip;window.cancel=cancel;window.cancelMine=cancelMine;
 window.driverTrip=driverTrip;window.toggleStart=toggleStart;window.addTrip=addTrip;
-window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.setVote=setVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
+window.adminTrip=adminTrip;window.removeBooking=removeBooking;window.askPass=askPass;window.adminStats=adminStats;window.vote=vote;window.selVote=selVote;window.confirmVote=confirmVote;window.adminVotes=adminVotes;window.drivers=drivers;window.addDriver=addDriver;window.editDriver=editDriver;window.delDriver=delDriver;window.saveTrip=saveTrip;window.delTrip=delTrip;
 window.checkPass=checkPass;window.setDir=setDir;window.draft=draft;window.render=render;
-const VER=81;
+const VER=82;
 function notifyOn(){try{return ('Notification' in window)&&Notification.permission==='granted'}catch(e){return false}}
 function ping(txt){try{if(notifyOn())new Notification('وصلني',{body:txt,icon:'./icon-192.png',tag:'wasalni'})}catch(e){}}
 function askNotify(){
@@ -1283,7 +1255,7 @@ function checkVer(){
    if(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))return;
    let last=0;try{last=+(sessionStorage.getItem('wzReload')||0)}catch(e){}
    if(Date.now()-last<120000)return;
-   if(view.name==='vform'||view.name==='login')return;
+   if(view.name==='login')return;
    try{sessionStorage.setItem('wzReload',String(Date.now()))}catch(e){}
    location.reload()}
  }).catch(()=>{});
